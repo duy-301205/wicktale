@@ -1,5 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
-import { BookOpen, Lock, Sparkles } from "lucide-react";
+import { Lock } from "lucide-react";
 import { LANDING_COPY, type StoryItem } from "../data/sampleStories";
 
 interface HeroShowcaseProps {
@@ -19,19 +20,15 @@ export function HeroShowcase({ story }: HeroShowcaseProps) {
     >
       <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
         {/* Bìa minh họa phong cách màu nước Ghibli */}
-        <div className="relative flex h-56 w-full shrink-0 flex-col justify-between overflow-hidden rounded-md border border-line bg-gradient-to-b from-sage-soft via-subtle to-lantern-soft/75 p-4 shadow-xs sm:h-60 sm:w-44">
-          <div className="flex items-center justify-between text-sage">
-            <BookOpen className="h-4 w-4" aria-hidden="true" />
-            <Sparkles className="h-4 w-4 text-lantern" aria-hidden="true" />
-          </div>
-          <div>
-            <p className="font-serif text-base font-bold leading-snug text-ink">
-              {story.title}
-            </p>
-            <p className="mt-1 text-[11px] font-medium text-ink-secondary">
-              {story.author}
-            </p>
-          </div>
+        <div className="relative h-60 w-44 shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft shadow-[var(--shadow-soft)] sm:h-60 sm:w-44">
+          <Image
+            src={story.coverUrl}
+            alt={`Bìa truyện ${story.title}`}
+            fill
+            priority
+            sizes="(max-width: 640px) 176px, 176px"
+            className="object-cover"
+          />
         </div>
 
         {/* Thông tin xem trước & lời mời đăng nhập */}

@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
-  BookMarked,
   Compass,
   Lock,
   Pause,
@@ -190,14 +190,14 @@ export function LibraryView() {
                 className="flex flex-col justify-between gap-4 rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)] transition-colors hover:border-line-strong"
               >
                 <div className="flex items-start gap-4">
-                  <div className="flex h-24 w-18 shrink-0 flex-col justify-between rounded-sm border border-line bg-gradient-to-b from-sage-soft via-subtle to-lantern-soft/55 p-2">
-                    <BookMarked
-                      className="h-3.5 w-3.5 text-sage"
-                      aria-hidden="true"
+                  <div className="relative h-24 w-18 shrink-0 overflow-hidden rounded-sm border border-line bg-sage-soft">
+                    <Image
+                      src={story.coverUrl}
+                      alt={`Bìa truyện ${story.title}`}
+                      fill
+                      sizes="72px"
+                      className="object-cover"
                     />
-                    <span className="line-clamp-3 font-serif text-[10px] font-semibold leading-tight text-ink">
-                      {story.title}
-                    </span>
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-1.5">

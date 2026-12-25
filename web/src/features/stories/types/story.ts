@@ -1,0 +1,49 @@
+export type StoryMood = "folk" | "noir" | "horror";
+
+export type RightsType = "public_domain" | "original" | "licensed";
+
+export type GenreId =
+  | "co-tich"
+  | "dan-gian"
+  | "doi-thuong"
+  | "hien-thuc"
+  | "trinh-tham"
+  | "tam-ly";
+
+export interface SyncSegment {
+  readonly id: string;
+  readonly text: string;
+  readonly startTime: number;
+  readonly endTime: number;
+}
+
+export interface StoryChapter {
+  readonly id: string;
+  readonly slug: string;
+  readonly number: number;
+  readonly title: string;
+  readonly durationSeconds: number;
+  readonly durationLabel: string;
+  readonly voice: string;
+  readonly isSyntheticVoice: boolean;
+  readonly segments: readonly SyncSegment[];
+}
+
+export interface MockStory {
+  readonly id: string;
+  readonly slug: string;
+  readonly title: string;
+  readonly author: string;
+  readonly genreId: GenreId;
+  readonly genreLabel: string;
+  readonly mood: StoryMood;
+  readonly rightsType: RightsType;
+  readonly rightsLabel: string;
+  readonly sourceNote: string;
+  readonly translator?: string;
+  readonly summary: string;
+  readonly coverUrl: string;
+  readonly coverNote: string;
+  readonly totalDurationLabel: string;
+  readonly chapters: readonly StoryChapter[];
+}

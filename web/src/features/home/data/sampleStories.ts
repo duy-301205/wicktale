@@ -1,6 +1,11 @@
-export type StoryMood = "folk" | "noir" | "horror";
+import {
+  getAllMockStories,
+  type MockStory,
+  type RightsType,
+  type StoryMood,
+} from "@/features/stories";
 
-export type RightsType = "public_domain" | "original" | "licensed";
+export type { RightsType, StoryMood };
 
 export interface StoryItem {
   readonly id: string;
@@ -14,6 +19,7 @@ export interface StoryItem {
   readonly sourceNote: string;
   readonly chapterTitle: string;
   readonly summary: string;
+  readonly coverUrl: string;
   readonly progressPercent: number;
   readonly currentTimeLabel: string;
   readonly durationLabel: string;
@@ -49,81 +55,66 @@ export const LANDING_COPY = {
     "Mỗi tác phẩm trên Wicktale đều ghi rõ loại quyền (Public Domain, Tự biên soạn, Cấp phép) và thông tin giọng đọc tổng hợp.",
 } as const;
 
-export const HERO_STORY: StoryItem = {
-  id: "ngon-den-duoi-hien-mua",
-  slug: "ngon-den-duoi-hien-mua",
-  title: "Ngọn Đèn Dưới Hiên Nhà Mưa",
-  author: "Wicktale Studio",
-  genreLabel: "Đời thường / Cổ tích hiện đại",
-  mood: "folk",
-  rightsType: "original",
-  rightsLabel: "Tự biên soạn",
-  sourceNote: "Tác phẩm mẫu tự viết cho prototype Wicktale",
-  chapterTitle: "Chương 2: Tiếng chuông gió bên giàn mướp",
-  summary:
-    "Một đêm mưa đầu hạ ở xóm nhỏ ven đồi, nơi ánh đèn dầu cũ vẫn sáng chờ người đi xa trở về.",
-  progressPercent: 34,
-  currentTimeLabel: "08:15",
-  durationLabel: "24:10",
-  isSyntheticVoice: true,
+function toStoryItem(
+  story: MockStory,
+  options: {
+    readonly chapterIndex: number;
+    readonly progressPercent: number;
+    readonly currentTimeLabel: string;
+    readonly coverAccent: "sage" | "lantern" | "mist";
+  }
+): StoryItem {
+  const chapter = story.chapters[options.chapterIndex] ?? story.chapters[0];
+
+  return {
+    id: story.id,
+    slug: story.slug,
+    title: story.title,
+    author: story.author,
+    genreLabel: story.genreLabel,
+    mood: story.mood,
+    rightsType: story.rightsType,
+    rightsLabel: story.rightsLabel,
+    sourceNote: story.sourceNote,
+    chapterTitle: chapter?.title ?? `${story.chapters.length} chương`,
+    summary: story.summary,
+    coverUrl: story.coverUrl,
+    progressPercent: options.progressPercent,
+    currentTimeLabel: options.currentTimeLabel,
+    durationLabel: chapter?.durationLabel ?? story.totalDurationLabel,
+    isSyntheticVoice: chapter?.isSyntheticVoice ?? true,
+    coverAccent: options.coverAccent,
+  };
+}
+
+const ALL_MOCK_STORIES = getAllMockStories();
+
+export const HERO_STORY: StoryItem = toStoryItem(ALL_MOCK_STORIES[0], {
+  chapterIndex: 1,
+  progressPercent: 45,
+  currentTimeLabel: "00:38",
   coverAccent: "sage",
-};
+});
 
 export const CONTINUE_STORIES: readonly StoryItem[] = [
-  {
-    id: "su-tich-dem-trang",
-    slug: "su-tich-dem-trang",
-    title: "Sự Tích Đêm Trăng Rừng Tre",
-    author: "Wicktale Studio",
-    genreLabel: "Dân gian",
-    mood: "folk",
-    rightsType: "original",
-    rightsLabel: "Tự biên soạn",
-    sourceNote: "Truyện mẫu tự biên soạn theo mô-típ dân gian",
-    chapterTitle: "Trọn bộ • 1 chương",
-    summary: "Câu chuyện nhỏ về người gác rừng và ngọn lửa ấm giữa sương đêm.",
-    progressPercent: 85,
-    currentTimeLabel: "14:20",
-    durationLabel: "16:50",
-    isSyntheticVoice: true,
+  toStoryItem(ALL_MOCK_STORIES[0], {
+    chapterIndex: 1,
+    progressPercent: 45,
+    currentTimeLabel: "00:38",
     coverAccent: "sage",
-  },
-  {
-    id: "chuyen-tau-cuoi-mua",
-    slug: "chuyen-tau-cuoi-mua",
-    title: "Chuyến Tàu Cuối Mùa Sương",
-    author: "Wicktale Studio",
-    genreLabel: "Hiện thực / Trinh thám",
-    mood: "noir",
-    rightsType: "original",
-    rightsLabel: "Tự biên soạn",
-    sourceNote: "Truyện mẫu tự biên soạn",
-    chapterTitle: "Chương 3 • Sân ga vắng",
-    summary: "Bức thư bỏ quên trên toa tàu đêm dẫn về một ký ức cũ.",
+  }),
+  toStoryItem(ALL_MOCK_STORIES[1], {
+    chapterIndex: 1,
     progressPercent: 62,
-    currentTimeLabel: "11:05",
-    durationLabel: "18:00",
-    isSyntheticVoice: true,
+    currentTimeLabel: "00:48",
     coverAccent: "mist",
-  },
-  {
-    id: "can-gac-nha-cu",
-    slug: "can-gac-nha-cu",
-    title: "Tiếng Bước Chân Gác Mái",
-    author: "Wicktale Studio",
-    genreLabel: "Tâm lý / Kinh dị nhẹ",
-    mood: "horror",
-    rightsType: "original",
-    rightsLabel: "Tự biên soạn",
-    sourceNote: "Truyện mẫu tự biên soạn",
-    chapterTitle: "Chương 1 • Chiếc chìa khóa đồng",
-    summary: "Những âm thanh lặp lại đúng nửa đêm sau cơn mưa rào.",
-    progressPercent: 18,
-    currentTimeLabel: "04:10",
-    durationLabel: "22:40",
-    isSyntheticVoice: true,
+  }),
+  toStoryItem(ALL_MOCK_STORIES[2], {
+    chapterIndex: 0,
+    progressPercent: 25,
+    currentTimeLabel: "00:18",
     coverAccent: "lantern",
-  },
+  }),
 ];
 
 export const MOOD_CATEGORIES: readonly MoodCategory[] = [

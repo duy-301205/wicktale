@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BookMarked, BookOpen, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import type { AuthUser } from "@/features/auth";
 import {
   CONTINUE_STORIES,
@@ -44,22 +45,15 @@ export function DashboardView({ user }: DashboardViewProps) {
             className="relative overflow-hidden rounded-lg border border-line bg-gradient-to-br from-surface via-subtle/55 to-sage-soft/80 p-5 shadow-[var(--shadow-soft)] sm:p-7"
           >
             <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-              <div className="relative flex h-56 w-full shrink-0 flex-col justify-between overflow-hidden rounded-md border border-line bg-gradient-to-b from-sage-soft via-subtle to-lantern-soft/75 p-4 shadow-xs sm:h-60 sm:w-44">
-                <div className="flex items-center justify-between text-sage">
-                  <BookOpen className="h-4 w-4" aria-hidden="true" />
-                  <Sparkles
-                    className="h-4 w-4 text-lantern"
-                    aria-hidden="true"
-                  />
-                </div>
-                <div>
-                  <p className="font-serif text-base font-bold leading-snug text-ink">
-                    {HERO_STORY.title}
-                  </p>
-                  <p className="mt-1 text-[11px] font-medium text-ink-secondary">
-                    {HERO_STORY.author}
-                  </p>
-                </div>
+              <div className="relative h-60 w-44 shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft shadow-[var(--shadow-soft)]">
+                <Image
+                  src={HERO_STORY.coverUrl}
+                  alt={`Bìa truyện ${HERO_STORY.title}`}
+                  fill
+                  priority
+                  sizes="176px"
+                  className="object-cover"
+                />
               </div>
 
               <div className="flex min-w-0 flex-1 flex-col gap-3.5">
@@ -149,14 +143,14 @@ export function DashboardView({ user }: DashboardViewProps) {
                     className="flex flex-col justify-between gap-4 rounded-lg border border-line bg-surface p-4 shadow-[var(--shadow-soft)] transition-colors hover:border-line-strong"
                   >
                     <div className="flex items-start gap-3.5">
-                      <div className="flex h-20 w-16 shrink-0 flex-col justify-between rounded-sm border border-line bg-gradient-to-b from-sage-soft to-subtle p-2">
-                        <BookMarked
-                          className="h-3.5 w-3.5 text-sage"
-                          aria-hidden="true"
+                      <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-sm border border-line bg-sage-soft">
+                        <Image
+                          src={story.coverUrl}
+                          alt={`Bìa truyện ${story.title}`}
+                          fill
+                          sizes="64px"
+                          className="object-cover"
                         />
-                        <span className="line-clamp-2 font-serif text-[10px] font-semibold leading-tight text-ink">
-                          {story.title}
-                        </span>
                       </div>
 
                       <div className="min-w-0 flex-1">

@@ -1,4 +1,8 @@
-import type { RightsType } from "@/features/home";
+import {
+  getAllMockStories,
+  type MockStory,
+  type RightsType,
+} from "@/features/stories";
 
 export type LibraryStatus = "reading" | "saved" | "completed";
 
@@ -12,6 +16,7 @@ export interface LibraryStory {
   readonly chapterTitle: string;
   readonly progressPercent: number;
   readonly durationLabel: string;
+  readonly coverUrl: string;
   readonly status: LibraryStatus;
   readonly isSyntheticVoice: boolean;
 }
@@ -28,57 +33,48 @@ export const LIBRARY_TABS: readonly {
   { id: "completed", label: "Đã hoàn thành" },
 ];
 
+function toLibraryStory(
+  story: MockStory,
+  options: {
+    readonly chapterIndex: number;
+    readonly progressPercent: number;
+    readonly status: LibraryStatus;
+  }
+): LibraryStory {
+  const chapter = story.chapters[options.chapterIndex] ?? story.chapters[0];
+
+  return {
+    id: story.id,
+    title: story.title,
+    author: story.author,
+    genreLabel: story.genreLabel,
+    rightsType: story.rightsType,
+    rightsLabel: story.rightsLabel,
+    chapterTitle: chapter?.title ?? `${story.chapters.length} chương`,
+    progressPercent: options.progressPercent,
+    durationLabel: story.totalDurationLabel,
+    coverUrl: story.coverUrl,
+    status: options.status,
+    isSyntheticVoice: chapter?.isSyntheticVoice ?? true,
+  };
+}
+
+const ALL_MOCK_STORIES = getAllMockStories();
+
 export const INITIAL_LIBRARY_STORIES: readonly LibraryStory[] = [
-  {
-    id: "ngon-den-duoi-hien-mua",
-    title: "Ngọn Đèn Dưới Hiên Nhà Mưa",
-    author: "Wicktale Studio",
-    genreLabel: "Đời thường",
-    rightsType: "original",
-    rightsLabel: "Tự biên soạn",
-    chapterTitle: "Chương 2 • Tiếng chuông gió bên giàn mướp",
-    progressPercent: 34,
-    durationLabel: "24:10",
+  toLibraryStory(ALL_MOCK_STORIES[0], {
+    chapterIndex: 1,
+    progressPercent: 45,
     status: "reading",
-    isSyntheticVoice: true,
-  },
-  {
-    id: "chuyen-tau-cuoi-mua",
-    title: "Chuyến Tàu Cuối Mùa Sương",
-    author: "Wicktale Studio",
-    genreLabel: "Trinh thám",
-    rightsType: "original",
-    rightsLabel: "Tự biên soạn",
-    chapterTitle: "Chương 3 • Sân ga vắng",
+  }),
+  toLibraryStory(ALL_MOCK_STORIES[1], {
+    chapterIndex: 1,
     progressPercent: 62,
-    durationLabel: "32:15",
     status: "reading",
-    isSyntheticVoice: true,
-  },
-  {
-    id: "khu-vuon-hoa-cuc-trang",
-    title: "Khu Vườn Hoa Cúc Trắng",
-    author: "Wicktale Studio",
-    genreLabel: "Cổ tích",
-    rightsType: "original",
-    rightsLabel: "Tự biên soạn",
-    chapterTitle: "Chương 1 • Hộp thư mùa thu",
-    progressPercent: 0,
-    durationLabel: "19:30",
-    status: "saved",
-    isSyntheticVoice: true,
-  },
-  {
-    id: "su-tich-dem-trang",
-    title: "Sự Tích Đêm Trăng Rừng Tre",
-    author: "Wicktale Studio",
-    genreLabel: "Dân gian",
-    rightsType: "original",
-    rightsLabel: "Tự biên soạn",
-    chapterTitle: "Trọn bộ • 1 chương",
+  }),
+  toLibraryStory(ALL_MOCK_STORIES[2], {
+    chapterIndex: 1,
     progressPercent: 100,
-    durationLabel: "16:50",
     status: "completed",
-    isSyntheticVoice: true,
-  },
+  }),
 ];
