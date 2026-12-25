@@ -1,26 +1,217 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Palette Ghibli (60% kem ngà pha xanh - 30% xanh nõn chuối/rêu - 10% vàng hổ phách) */
+  --bg-page: #f3f6ec;
+  --bg-surface: #f9fbf4;
+  --bg-surface-elevated: rgba(249, 251, 244, 0.92);
+  --bg-subtle: #dce9c8;
+  --bg-glass: rgba(249, 251, 244, 0.84);
+
+  --text-primary: #2d3528;
+  --text-secondary: #636e5a;
+  --text-muted: #7a8670;
+  --text-on-accent: #2d3528;
+
+  --accent-primary: #d49542;
+  --accent-primary-hover: #c38433;
+  --accent-primary-soft: #e9b96e;
+
+  --accent-secondary: #627d4c;
+  --accent-secondary-soft: #cfe2b4;
+  --accent-track: #8fa876;
+
+  --border-subtle: #b7c9a2;
+  --border-strong: #8fa876;
+
+  --shadow-soft: 0 8px 28px -8px rgba(98, 125, 76, 0.14);
+  --shadow-float: 0 14px 36px -8px rgba(98, 125, 76, 0.2);
+
+  /* Spacing & Layout */
+  --container-max: 78rem;
+  --header-height: 4.5rem;
+  --player-clearance: 6.5rem;
+  --touch-min: 2.75rem; /* 44px theo chuẩn khả năng truy cập */
+
+  /* Radius */
+  --radius-sm: 0.625rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.375rem;
+  --radius-pill: 9999px;
+}
+
+/* Mood tokens: mở rộng mood mới chỉ cần thêm block [data-mood] tại đây */
+[data-mood="folk"] {
+  --bg-page: #f3f6ec;
+  --bg-surface: #f9fbf4;
+  --accent-primary: #d49542;
+  --accent-secondary: #627d4c;
+  --accent-secondary-soft: #cfe2b4;
+}
+
+[data-mood="noir"] {
+  --bg-page: #1d2226;
+  --bg-surface: #252b31;
+  --bg-surface-elevated: #2e353c;
+  --bg-subtle: #313840;
+  --bg-glass: rgba(37, 43, 49, 0.88);
+  --text-primary: #e8ebee;
+  --text-secondary: #b4bcc4;
+  --text-muted: #88929c;
+  --accent-primary: #d9a55b;
+  --accent-primary-hover: #c59045;
+  --accent-primary-soft: rgba(217, 165, 91, 0.18);
+  --accent-secondary: #7d96a6;
+  --accent-secondary-soft: rgba(125, 150, 166, 0.16);
+  --border-subtle: rgba(180, 188, 196, 0.16);
+  --border-strong: rgba(180, 188, 196, 0.3);
+}
+
+[data-mood="horror"] {
+  --bg-page: #121614;
+  --bg-surface: #191f1c;
+  --bg-surface-elevated: #212824;
+  --bg-subtle: #242c27;
+  --bg-glass: rgba(25, 31, 28, 0.9);
+  --text-primary: #e0e5e1;
+  --text-secondary: #a7b1aa;
+  --text-muted: #78837b;
+  --accent-primary: #c96a4b;
+  --accent-primary-hover: #b45739;
+  --accent-primary-soft: rgba(201, 106, 75, 0.2);
+  --accent-secondary: #5e7868;
+  --accent-secondary-soft: rgba(94, 120, 104, 0.2);
+  --border-subtle: rgba(167, 177, 170, 0.14);
+  --border-strong: rgba(167, 177, 170, 0.28);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-surface-elevated: var(--bg-surface-elevated);
+  --color-subtle: var(--bg-subtle);
+  --color-glass: var(--bg-glass);
+
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-on-accent: var(--text-on-accent);
+
+  --color-lantern: var(--accent-primary);
+  --color-lantern-hover: var(--accent-primary-hover);
+  --color-lantern-soft: var(--accent-primary-soft);
+
+  --color-sage: var(--accent-secondary);
+  --color-sage-soft: var(--accent-secondary-soft);
+  --color-sage-track: var(--accent-track);
+
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-lora), ui-serif, Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-pill: var(--radius-pill);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
+}
+
+/* Ánh sáng & màu nước Ghibli: vầng xanh lá mạ ở 2 góc trên, rìa trang và vệt nắng ấm */
+.ghibli-ambient-bg {
+  background-color: var(--bg-page);
+  background-image:
+    radial-gradient(
+      ellipse 48% 36% at 0% 0%,
+      rgba(167, 190, 141, 0.52),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 52% 38% at 100% 0%,
+      rgba(167, 190, 141, 0.55),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 70% 42% at 50% 6%,
+      rgba(249, 251, 244, 0.88),
+      transparent 72%
+    ),
+    linear-gradient(
+      125deg,
+      rgba(207, 226, 180, 0.34) 0%,
+      rgba(243, 246, 236, 0) 38%,
+      rgba(233, 185, 110, 0.16) 56%,
+      rgba(207, 226, 180, 0.32) 100%
+    ),
+    radial-gradient(
+      ellipse 40% 55% at 0% 68%,
+      rgba(207, 226, 180, 0.48),
+      transparent 75%
+    ),
+    radial-gradient(
+      ellipse 42% 55% at 100% 72%,
+      rgba(207, 226, 180, 0.46),
+      transparent 75%
+    );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes lantern-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes lantern-halo {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.18);
+  }
+}
+
+.animate-lantern-breathe {
+  animation: lantern-breathe 2.2s ease-in-out infinite;
+}
+
+.animate-lantern-halo {
+  animation: lantern-halo 2.2s ease-in-out infinite;
 }

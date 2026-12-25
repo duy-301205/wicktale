@@ -21,8 +21,8 @@ Mỗi truyện phải ghi loại quyền (`public_domain`, `original`, `licensed
 
 ## Người dùng
 
-- **Độc giả (chưa đăng nhập):** duyệt, đọc, nghe; tiến độ lưu trên trình duyệt.
-- **Thành viên:** đồng bộ tiến độ giữa các thiết bị.
+- **Độc giả (chưa đăng nhập):** xem trang giới thiệu, duyệt danh sách và thông tin truyện; cần đăng nhập để đọc và nghe.
+- **Thành viên:** đọc, nghe và đồng bộ tiến độ giữa các thiết bị.
 - **Quản trị:** thêm, sửa, xuất bản truyện.
 
 ## Chức năng
@@ -63,7 +63,7 @@ Mức ưu tiên: **P1** prototype giao diện, **P2** audio sync, **P3** backend
 ### Tài khoản và quản trị
 | Chức năng | Mô tả | Ưu tiên |
 | --- | --- | --- |
-| Đăng nhập, đồng bộ tiến độ | Gộp với dữ liệu trên trình duyệt | P3 |
+| Đăng ký, đăng nhập | Mở khóa đọc, nghe và đồng bộ tiến độ giữa các thiết bị | P3 |
 | Quản trị truyện | Soạn, tải audio, xuất bản | P3 |
 
 ## Yêu cầu chất lượng
