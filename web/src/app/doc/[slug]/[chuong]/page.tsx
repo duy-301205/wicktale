@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import {
   MOCK_STORIES,
-  StoryReaderView,
+  ApiStoryView,
   getChapterBySlug,
 } from "@/features/stories";
 
@@ -18,7 +17,7 @@ export function generateStaticParams() {
     story.chapters.map((chapter) => ({
       slug: story.slug,
       chuong: chapter.slug,
-    }))
+    })),
   );
 }
 
@@ -29,7 +28,7 @@ export async function generateMetadata({
   const result = getChapterBySlug(slug, chuong);
 
   if (!result) {
-    return { title: "Không tìm thấy chương truyện" };
+    return { title: "Đọc truyện" };
   }
 
   return {
@@ -39,11 +38,13 @@ export async function generateMetadata({
 
 export default async function ReaderPage({ params }: ReaderPageProps) {
   const { slug, chuong } = await params;
-  const result = getChapterBySlug(slug, chuong);
-
-  if (!result) {
-    notFound();
-  }
-
-  return <StoryReaderView story={result.story} chapter={result.chapter} />;
+  const fallback = getChapterBySlug(slug, chuong)?.story;
+  return (
+    <ApiStoryView
+      key={`${slug}/${chuong}`}
+      slug={slug}
+      chapterSlug={chuong}
+      fallback={fallback}
+    />
+  );
 }

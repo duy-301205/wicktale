@@ -16,7 +16,7 @@ import {
   SlidersHorizontal,
   User,
 } from "lucide-react";
-import { type AuthUser, useAuthStore } from "@/features/auth";
+import { authCopy, type AuthUser, useAuthStore } from "@/features/auth";
 import {
   SITE_THEME_OPTIONS,
   WicktaleLoader,
@@ -52,20 +52,32 @@ const READING_STATS = [
 
 interface ProfileFormProps {
   readonly user: AuthUser;
-  readonly onSave: (payload: { name: string; bio: string }) => void;
+  readonly onSave: (payload: { name: string; bio: string }) => Promise<void>;
 }
 
 function ProfileEditForm({ user, onSave }: ProfileFormProps) {
   const [name, setName] = useState(user.name);
   const [bio, setBio] = useState(
-    user.bio ?? "Yêu thích đọc truyện chậm rãi vào mỗi tối."
+    user.bio ?? "Yêu thích đọc truyện chậm rãi vào mỗi tối.",
   );
   const [savedNotice, setSavedNotice] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const [saveError, setSaveError] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onSave({ name, bio });
-    setSavedNotice(true);
+    setSaving(true);
+    setSaveError(false);
+    setSavedNotice(false);
+    try {
+      await onSave({ name, bio });
+      setSavedNotice(true);
+    } catch {
+      setSaveError(true);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -80,6 +92,8 @@ function ProfileEditForm({ user, onSave }: ProfileFormProps) {
         </label>
         <input
           id="profile-name"
+          required
+          maxLength={100}
           type="text"
           value={name}
           onChange={(event) => {
@@ -116,6 +130,7 @@ function ProfileEditForm({ user, onSave }: ProfileFormProps) {
         </label>
         <textarea
           id="profile-bio"
+          maxLength={1000}
           rows={3}
           value={bio}
           onChange={(event) => {
@@ -129,12 +144,14 @@ function ProfileEditForm({ user, onSave }: ProfileFormProps) {
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <button
           type="submit"
+          disabled={saving}
           className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-lantern px-5 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
         >
           <Save className="h-4 w-4" aria-hidden="true" />
           <span>Lưu thay đổi</span>
         </button>
 
+        {saveError && <p role="alert">{authCopy.profileFailed}</p>}
         {savedNotice && (
           <span
             role="status"
@@ -154,6 +171,7 @@ export function ProfileView() {
   const { user, hasHydrated, updateProfile, logout } = useAuthStore();
   const { mode, setMode } = usePlayerStore();
   const { siteTheme, setSiteTheme } = useThemeStore();
+  const [logoutError, setLogoutError] = useState(false);
   const [fontSize, setFontSize] = useState<FontSizeOption>("medium");
 
   if (!hasHydrated) {
@@ -183,9 +201,13 @@ export function ProfileView() {
     );
   }
 
-  const handleLogout = () => {
-    logout();
-    router.push("/");
+  const handleLogout = async () => {
+    try {
+      await logout();
+      router.push("/");
+    } catch {
+      setLogoutError(true);
+    }
   };
 
   return (
@@ -233,6 +255,7 @@ export function ProfileView() {
           </div>
         </div>
 
+        {logoutError && <p role="alert">{authCopy.logoutFailed}</p>}
         {/* Thống kê đọc & nghe */}
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           {READING_STATS.map((stat) => {
@@ -393,9 +416,9 @@ export function ProfileView() {
                   Phiên đăng nhập &amp; đồng bộ
                 </h2>
                 <p className="text-xs leading-relaxed text-ink-secondary">
-                  Hiện tại hồ sơ và tiến độ đang được lưu trên trình duyệt
-                  (giai đoạn hoàn thiện giao diện). Khi nối backend ở giai đoạn
-                  3, dữ liệu sẽ tự động đồng bộ đa thiết bị.
+                  Hiện tại hồ sơ và tiến độ đang được lưu trên trình duyệt (giai
+                  đoạn hoàn thiện giao diện). Khi nối backend ở giai đoạn 3, dữ
+                  liệu sẽ tự động đồng bộ đa thiết bị.
                 </p>
               </div>
             </div>

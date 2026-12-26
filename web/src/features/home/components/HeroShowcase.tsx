@@ -1,100 +1,63 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Lock } from "lucide-react";
-import { LANDING_COPY, type StoryItem } from "../data/sampleStories";
+import { ArrowRight } from "lucide-react";
+import { CONTINUE_STORIES } from "../data/sampleStories";
 
-interface HeroShowcaseProps {
-  readonly story: StoryItem;
-}
-
-const WAVEFORM_BARS = [
-  24, 42, 65, 38, 78, 52, 88, 60, 44, 72, 92, 54, 36, 68, 82, 46, 30, 58, 40,
-  26,
-] as const;
-
-export function HeroShowcase({ story }: HeroShowcaseProps) {
+export function HeroShowcase() {
   return (
     <section
-      aria-label="Giới thiệu tác phẩm nổi bật"
-      className="relative overflow-hidden rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)] sm:p-7"
+      aria-label="Giới thiệu Wicktale"
+      className="space-y-10 pt-2 pb-6 sm:pt-4"
     >
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-        {/* Bìa minh họa phong cách màu nước Ghibli */}
-        <div className="relative h-60 w-44 shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft shadow-[var(--shadow-soft)] sm:h-60 sm:w-44">
-          <Image
-            src={story.coverUrl}
-            alt={`Bìa truyện ${story.title}`}
-            fill
-            priority
-            sizes="(max-width: 640px) 176px, 176px"
-            className="object-cover"
-          />
+      {/* Tiêu đề kiến trúc toàn chiều rộng, không nhốt trong split 50/50 */}
+      <div className="mx-auto max-w-3xl space-y-5 text-center">
+        <h1 className="text-4xl font-bold tracking-[-0.03em] leading-[1.06] text-ink sm:text-5xl lg:text-[3.5rem]">
+          Đèn đêm kể chuyện cho những giờ đọc chậm
+        </h1>
+        <p className="mx-auto max-w-xl text-base leading-relaxed text-ink-secondary sm:text-lg">
+          Đọc truyện chữ và nghe giọng kể đồng bộ cùng tiếng mưa, gió đêm dịu
+          nhẹ.
+        </p>
+        <div className="pt-1">
+          <Link
+            href="/dang-nhap"
+            className="inline-flex min-h-[var(--touch-min)] items-center justify-center gap-2 rounded-pill bg-lantern px-7 text-sm font-bold text-on-accent shadow-[var(--shadow-soft)] transition-colors duration-200 ease-out hover:bg-lantern-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+          >
+            <span>Đăng nhập để đọc &amp; nghe</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </div>
+      </div>
 
-        {/* Thông tin xem trước & lời mời đăng nhập */}
-        <div className="flex min-w-0 flex-1 flex-col gap-3.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-pill border border-line bg-surface px-3 py-0.5 text-xs font-semibold text-sage">
-              {story.rightsLabel}
-            </span>
-            <span className="text-xs font-medium text-ink-secondary">
-              {story.genreLabel}
-            </span>
-            {story.isSyntheticVoice && (
-              <span className="rounded-pill bg-lantern-soft/65 px-2.5 py-0.5 text-[11px] font-medium text-ink">
-                {LANDING_COPY.heroVoiceNote}
-              </span>
-            )}
-          </div>
-
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-[1.7rem]">
-              {story.title}
-            </h2>
-            <p className="mt-1 text-sm font-medium text-ink-secondary">
-              {story.chapterTitle}
-            </p>
-            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-secondary">
-              {story.summary}
-            </p>
-          </div>
-
-          {/* Minh họa thời lượng audio xem trước */}
-          <div className="flex items-center gap-3 pt-1">
-            <span className="font-mono text-xs text-ink-secondary tabular-nums">
-              Thời lượng mẫu: {story.durationLabel}
-            </span>
-            <div
-              aria-hidden="true"
-              className="hidden h-5 items-center gap-0.5 sm:flex"
-            >
-              {WAVEFORM_BARS.map((height, index) => (
-                <span
-                  key={index}
-                  className="w-0.5 rounded-pill bg-sage-track/70"
-                  style={{ height: `${height}%` }}
-                />
-              ))}
+      {/* Dải 3 bìa tác phẩm nổi bật ngay trong màn hình đầu */}
+      <div className="grid gap-6 sm:grid-cols-3">
+        {CONTINUE_STORIES.map((story, index) => (
+          <Link
+            key={story.id}
+            href={`/truyen/${story.slug}`}
+            className="group block space-y-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lantern"
+          >
+            <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--shadow-soft)] transition-transform duration-200 ease-out group-hover:-translate-y-1">
+              <Image
+                src={story.coverUrl}
+                alt={`Bìa truyện ${story.title}`}
+                fill
+                priority={index === 0}
+                sizes="(max-width: 640px) 100vw, 33vw"
+                className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+              />
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link
-              href="/dang-nhap"
-              className="inline-flex min-h-[var(--touch-min)] items-center justify-center gap-2 rounded-pill bg-lantern px-6 text-sm font-bold text-on-accent shadow-[var(--shadow-soft)] transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
-            >
-              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{LANDING_COPY.heroPrimaryCta}</span>
-            </Link>
-
-            <Link
-              href="/dang-ky"
-              className="inline-flex min-h-[var(--touch-min)] items-center justify-center rounded-pill border border-line bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
-            >
-              {LANDING_COPY.heroSecondaryCta}
-            </Link>
-          </div>
-        </div>
+            <div className="space-y-1 px-0.5">
+              <h2 className="text-base font-bold leading-snug text-ink group-hover:text-sage">
+                {story.title}
+              </h2>
+              <p className="text-sm text-ink-secondary">
+                {story.genreLabel} · {story.author}
+              </p>
+            </div>
+          </Link>
+        ))}
       </div>
     </section>
   );

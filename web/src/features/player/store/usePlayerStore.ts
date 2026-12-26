@@ -6,10 +6,12 @@ export interface PlayerTrack {
   readonly storyId: string;
   readonly title: string;
   readonly chapterTitle: string;
+  readonly chapterSlug?: string;
   readonly rightsLabel: string;
   readonly durationLabel: string;
   readonly durationSeconds?: number;
   readonly audioUrl?: string;
+  readonly startTime?: number;
   readonly isSyntheticVoice: boolean;
 }
 
@@ -57,7 +59,7 @@ export const usePlayerStore = create<PlayerState>((set) => ({
   cyclePlaybackRate: () =>
     set((state) => {
       const idx = SPEED_OPTIONS.indexOf(
-        state.playbackRate as (typeof SPEED_OPTIONS)[number]
+        state.playbackRate as (typeof SPEED_OPTIONS)[number],
       );
       const nextRate = SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length] ?? 1;
       return { playbackRate: nextRate };

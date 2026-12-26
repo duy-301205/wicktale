@@ -1,4 +1,5 @@
 export { AppShell } from "./components/AppShell";
+export { SiteThemeSwitcher } from "./components/SiteThemeSwitcher";
 export {
   WicktaleLoader,
   type LoaderVariant,

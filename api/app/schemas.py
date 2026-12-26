@@ -1,0 +1,59 @@
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Mood = Literal["folk", "noir", "horror", "classic", "drama"]
+RightsType = Literal["public_domain", "original", "licensed"]
+
+
+class Page[Item](BaseModel):
+    items: list[Item]
+    limit: int
+    offset: int
+    has_more: bool
+
+
+class StorySummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    slug: str
+    title: str
+    author: str
+    genre_id: str
+    mood: Mood
+    summary: str
+    rights_type: RightsType
+    source_note: str
+    translator: str | None
+    cover_note: str | None
+    cover_key: str | None
+
+
+class ChapterSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    slug: str
+    number: int
+    title: str
+    duration_seconds: float
+    voice: str | None
+    is_synthetic_voice: bool
+
+
+class SyncSegment(BaseModel):
+    id: str = Field(min_length=1, max_length=120)
+    text: str = Field(min_length=1)
+    startTime: float
+    endTime: float
+
+
+class ChapterContent(ChapterSummary):
+    segments: list[SyncSegment]
+
+
+class ChapterMedia(BaseModel):
+    audio_url: str | None
+    sync_url: str | None
+    expires_in: int | None

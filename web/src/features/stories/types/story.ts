@@ -3,12 +3,7 @@ export type StoryMood = "folk" | "noir" | "horror";
 export type RightsType = "public_domain" | "original" | "licensed";
 
 export type GenreId =
-  | "co-tich"
-  | "dan-gian"
-  | "doi-thuong"
-  | "hien-thuc"
-  | "trinh-tham"
-  | "tam-ly";
+  "co-tich" | "dan-gian" | "doi-thuong" | "hien-thuc" | "trinh-tham" | "tam-ly";
 
 export interface SyncSegment {
   readonly id: string;
@@ -37,6 +32,7 @@ export interface StoryComment {
 }
 
 export interface MockStory {
+  readonly fromApi?: boolean;
   readonly id: string;
   readonly slug: string;
   readonly title: string;

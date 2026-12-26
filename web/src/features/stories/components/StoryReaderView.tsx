@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import { StoryCover } from "./StoryCover";
 import Link from "next/link";
 import Lenis from "lenis";
 import {
@@ -18,22 +18,23 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useAmbientStore } from "@/features/ambient";
-import { useAuthStore } from "@/features/auth";
+import { getAccessToken, useAuthStore } from "@/features/auth";
 import { WicktaleLoader } from "@/features/layout";
 import {
   getPlaybackTime,
   seekPlaybackTime,
   usePlayerStore,
 } from "@/features/player";
+import { loadAudioUrl } from "../utils/storyApi";
+import { useChapterProgress } from "../hooks/useChapterProgress";
+import type { ReadingProgress } from "../utils/readingApi";
 import type { MockStory, StoryChapter } from "../types/story";
-import {
-  findActiveSegmentIndex,
-  formatPlaybackTime,
-} from "../utils/syncUtils";
+import { findActiveSegmentIndex, formatPlaybackTime } from "../utils/syncUtils";
 
 interface StoryReaderViewProps {
   readonly story: MockStory;
   readonly chapter: StoryChapter;
+  readonly initialProgress?: ReadingProgress | null;
 }
 
 type ReaderFont = "serif" | "sans";
@@ -47,7 +48,11 @@ const SIZE_CLASSES: Record<ReaderSize, string> = {
 
 const SLEEP_CYCLE: readonly (number | null)[] = [null, 15, 30, 45];
 
-export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
+export function StoryReaderView({
+  story,
+  chapter,
+  initialProgress,
+}: StoryReaderViewProps) {
   const { user, hasHydrated } = useAuthStore();
   const {
     currentTrack,
@@ -63,19 +68,46 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
 
   const [fontFamily, setFontFamily] = useState<ReaderFont>("serif");
   const [fontSize, setFontSize] = useState<ReaderSize>("md");
-  const [activeSegmentId, setActiveSegmentId] = useState<string>(
-    chapter.segments[0]?.id ?? ""
+  const resume =
+    initialProgress?.chapterNumber === chapter.number ? initialProgress : null;
+  const resumeTime = Math.max(
+    0,
+    Math.min(chapter.durationSeconds, resume?.positionSeconds ?? 0),
   );
+  const resumeSegment =
+    chapter.segments.find((segment) => segment.id === resume?.segmentId) ??
+    chapter.segments[findActiveSegmentIndex(chapter.segments, resumeTime)];
+  const [activeSegmentId, setActiveSegmentId] = useState(
+    resumeSegment?.id ?? "",
+  );
+  const {
+    save,
+    failed: progressFailed,
+    isCompleted,
+  } = useChapterProgress(story, chapter, initialProgress);
   const [isAutoScrollPaused, setIsAutoScrollPaused] = useState(false);
+
+  const [audioStatus, setAudioStatus] = useState<"idle" | "loading" | "error">(
+    "idle",
+  );
+  const audioRequest = useRef<AbortController | null>(null);
+  const pendingStart = useRef(resumeTime);
+  useEffect(() => () => audioRequest.current?.abort(), []);
 
   const lenisRef = useRef<Lenis | null>(null);
   const segmentRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const lastActiveIdRef = useRef<string>(chapter.segments[0]?.id ?? "");
+  const lastActiveIdRef = useRef(resumeSegment?.id ?? "");
+  const scrollResumeId = useRef(
+    resume && resumeTime < chapter.durationSeconds
+      ? resumeSegment?.id
+      : undefined,
+  );
   const autoScrollPausedRef = useRef(false);
 
   const isSameTrack =
     currentTrack?.storyId === story.id &&
-    currentTrack?.chapterTitle === chapter.title;
+    (currentTrack?.chapterSlug ?? currentTrack?.chapterTitle) ===
+      (story.fromApi ? chapter.slug : chapter.title);
   const isChapterPlaying = isSameTrack && isPlaying;
   const shouldSyncHighlight = isChapterPlaying && mode !== "read";
 
@@ -86,7 +118,7 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
   // Khởi tạo Lenis để tự cuộn mượt và dọn dẹp khi unmount
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
+      "(prefers-reduced-motion: reduce)",
     ).matches;
 
     const lenis = new Lenis({
@@ -94,6 +126,10 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
       duration: prefersReducedMotion ? 0 : 0.85,
     });
     lenisRef.current = lenis;
+    const resumedElement =
+      scrollResumeId.current && segmentRefs.current[scrollResumeId.current];
+    if (resumedElement)
+      lenis.scrollTo(resumedElement, { offset: -160, immediate: true });
 
     const pauseAutoScroll = () => {
       if (!autoScrollPausedRef.current) {
@@ -165,7 +201,7 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
-            href="/dang-nhap"
+            href={`/dang-nhap?next=${encodeURIComponent(`/doc/${story.slug}/${chapter.slug}`)}`}
             className="inline-flex min-h-[var(--touch-min)] items-center justify-center rounded-pill bg-lantern px-6 text-sm font-bold text-on-accent"
           >
             Đăng nhập ngay
@@ -182,7 +218,7 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
   }
 
   const currentIndex = story.chapters.findIndex(
-    (item) => item.slug === chapter.slug
+    (item) => item.slug === chapter.slug,
   );
   const prevChapter =
     currentIndex > 0 ? story.chapters[currentIndex - 1] : undefined;
@@ -193,51 +229,71 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
 
   const activeSegmentIndex = Math.max(
     0,
-    chapter.segments.findIndex((segment) => segment.id === activeSegmentId)
+    chapter.segments.findIndex((segment) => segment.id === activeSegmentId),
   );
   const readingProgress =
     chapter.segments.length > 0
       ? Math.round(((activeSegmentIndex + 1) / chapter.segments.length) * 100)
       : 0;
 
-  const handleToggleAudio = () => {
+  const makeTrack = () => ({
+    storyId: story.id,
+    title: story.title,
+    chapterTitle: chapter.title,
+    chapterSlug: story.fromApi ? chapter.slug : undefined,
+    rightsLabel: story.rightsLabel,
+    durationLabel: chapter.durationLabel,
+    durationSeconds: chapter.durationSeconds,
+    isSyntheticVoice: chapter.isSyntheticVoice,
+  });
+
+  const handleToggleAudio = async () => {
     setIsAutoScrollPaused(false);
-    if (isSameTrack) {
+    if (isSameTrack && (!story.fromApi || isPlaying)) {
       togglePlay();
       return;
     }
+    if (!story.fromApi) {
+      selectTrack(makeTrack());
+      return;
+    }
 
-    selectTrack({
-      storyId: story.id,
-      title: story.title,
-      chapterTitle: chapter.title,
-      rightsLabel: story.rightsLabel,
-      durationLabel: chapter.durationLabel,
-      durationSeconds: chapter.durationSeconds,
-      isSyntheticVoice: chapter.isSyntheticVoice,
-    });
+    const controller = new AbortController();
+    audioRequest.current?.abort();
+    audioRequest.current = controller;
+    setAudioStatus("loading");
+    try {
+      const audioUrl = await loadAudioUrl(
+        story.slug,
+        chapter.slug,
+        await getAccessToken(),
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      if (!audioUrl) {
+        setAudioStatus("error");
+        return;
+      }
+      const resumeTime = isSameTrack ? getPlaybackTime() : pendingStart.current;
+      selectTrack({
+        ...makeTrack(),
+        audioUrl,
+        startTime: resumeTime >= chapter.durationSeconds ? 0 : resumeTime,
+      });
+      setAudioStatus("idle");
+    } catch {
+      if (!controller.signal.aborted) setAudioStatus("error");
+    }
   };
 
   const handleSelectSegment = (segmentId: string, startTime: number) => {
     lastActiveIdRef.current = segmentId;
     setActiveSegmentId(segmentId);
-    seekPlaybackTime(startTime);
-
-    if (!isSameTrack) {
-      selectTrack(
-        {
-          storyId: story.id,
-          title: story.title,
-          chapterTitle: chapter.title,
-          rightsLabel: story.rightsLabel,
-          durationLabel: chapter.durationLabel,
-          durationSeconds: chapter.durationSeconds,
-          isSyntheticVoice: chapter.isSyntheticVoice,
-        },
-        false
-      );
-      seekPlaybackTime(startTime);
-    }
+    pendingStart.current = startTime;
+    save(startTime, segmentId);
+    if (!isSameTrack && !story.fromApi)
+      selectTrack({ ...makeTrack(), startTime }, false);
+    if (isSameTrack || !story.fromApi) seekPlaybackTime(startTime);
   };
 
   const handleResumeAutoScroll = () => {
@@ -268,12 +324,10 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
       >
         <div className="space-y-4 py-2">
           <div className="space-y-1.5">
-            <p className="font-mono text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
-              Mục lục
-            </p>
+            <p className="text-xs font-semibold text-ink-muted">Mục lục</p>
             <div className="h-1 w-20 overflow-hidden rounded-pill bg-subtle">
               <div
-                className="h-full rounded-pill bg-sage-track transition-all duration-300"
+                className="h-full rounded-pill bg-sage-track transition-[width] duration-300"
                 style={{ width: `${readingProgress}%` }}
               />
             </div>
@@ -405,6 +459,7 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
             <button
               type="button"
               onClick={handleToggleAudio}
+              disabled={audioStatus === "loading"}
               className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-lantern px-4 text-xs font-bold text-on-accent shadow-xs transition-colors hover:bg-lantern-hover"
             >
               {isChapterPlaying ? (
@@ -412,8 +467,40 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
               ) : (
                 <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
               )}
-              <span>{isChapterPlaying ? "Đang nghe" : "Nghe đồng bộ"}</span>
+              <span>
+                {audioStatus === "loading"
+                  ? "?ang t?i audio?"
+                  : isChapterPlaying
+                    ? "Đang nghe"
+                    : "Nghe đồng bộ"}
+              </span>
             </button>
+            {audioStatus === "error" && (
+              <p role="alert" className="text-sm text-error">
+                Ch?a th? ph?t audio. Vui l?ng th? l?i.
+              </p>
+            )}
+            {progressFailed && (
+              <p role="alert" className="text-sm text-error">
+                Chưa thể đồng bộ tiến độ.
+              </p>
+            )}
+            {story.fromApi && story.chapters.at(-1)?.slug === chapter.slug && (
+              <button
+                type="button"
+                disabled={isCompleted}
+                onClick={() =>
+                  save(
+                    chapter.durationSeconds,
+                    chapter.segments.at(-1)?.id ?? null,
+                    true,
+                  )
+                }
+                className="inline-flex min-h-[var(--touch-min)] cursor-pointer items-center rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink hover:bg-sage-soft disabled:cursor-default"
+              >
+                {isCompleted ? "Đã hoàn thành" : "Đánh dấu đã đọc xong"}
+              </button>
+            )}
           </div>
         </div>
 
@@ -529,7 +616,8 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
       >
         <div className="space-y-3 rounded-lg border border-line bg-surface/85 p-3 shadow-[var(--shadow-soft)]">
           <div className="relative aspect-[3/4] w-full overflow-hidden rounded-md border border-line bg-sage-soft">
-            <Image
+            <StoryCover
+              slug={story.slug}
               src={story.coverUrl}
               alt={`Khung cảnh truyện ${story.title}`}
               fill
@@ -558,9 +646,7 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
             ) : (
               <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span>
-              {isAmbientEnabled ? "Đang bật nền" : "Âm thanh nền"}
-            </span>
+            <span>{isAmbientEnabled ? "Đang bật nền" : "Âm thanh nền"}</span>
           </button>
 
           <button

@@ -1,0 +1,210 @@
+import os
+from collections.abc import Iterator
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.database import get_engine, get_session
+from app.dependencies import authenticated_user
+from app.main import app
+from app.models import User
+from app.services.storage import r2_signer
+
+pytestmark = pytest.mark.skipif(
+    os.getenv("WICKTALE_TEST_POSTGRES") != "1", reason="Requires migrated PostgreSQL"
+)
+
+
+@pytest.fixture
+def session() -> Iterator[Session]:
+    with get_engine().connect() as connection:
+        transaction = connection.begin()
+        try:
+            with Session(
+                bind=connection, join_transaction_mode="create_savepoint"
+            ) as database:
+                app.dependency_overrides[get_session] = lambda: database
+                yield database
+        finally:
+            app.dependency_overrides.pop(get_session, None)
+            app.dependency_overrides.pop(authenticated_user, None)
+            transaction.rollback()
+
+
+def test_reading_workflow(session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(
+        "R2_ENDPOINT_URL", f"https://{'0' * 32}.r2.cloudflarestorage.com"
+    )
+    monkeypatch.setenv("R2_BUCKET", "test-media")
+    monkeypatch.setenv("R2_ACCESS_KEY_ID", "example-reader")
+    monkeypatch.setenv("R2_SECRET_ACCESS_KEY", "example-reader-secret")
+    monkeypatch.setenv("R2_WRITE_ACCESS_KEY_ID", "example-writer")
+    monkeypatch.setenv("R2_WRITE_SECRET_ACCESS_KEY", "example-writer-secret")
+    monkeypatch.setenv("R2_COVER_BUCKET", "test-covers")
+    monkeypatch.setenv("R2_COVER_WRITE_ACCESS_KEY_ID", "example-cover-writer")
+    monkeypatch.setenv("R2_COVER_WRITE_SECRET_ACCESS_KEY", "example-cover-secret")
+    r2_signer.cache_clear()
+
+    admin = User(id=uuid4(), email="admin@example.com", name="Quản trị", role="admin")
+    reader = User(id=uuid4(), email="reader@example.com", name="Bạn đọc")
+    other = User(id=uuid4(), email="other@example.com", name="Bạn đọc khác")
+    session.add_all([admin, reader, other])
+    session.commit()
+    client = TestClient(app)
+    slug = f"test-{uuid4().hex}"
+    story_path = f"/v1/stories/{slug}"
+    progress = {
+        "chapter_slug": "chapter-1",
+        "segment_id": "p001",
+        "position_seconds": 3,
+    }
+
+    try:
+        app.dependency_overrides[authenticated_user] = lambda: admin
+        created = client.post(
+            "/v1/admin/stories",
+            json={
+                "slug": slug,
+                "title": "Đèn dưới hiên",
+                "author": "Tác giả thử nghiệm",
+                "genre_id": "doi-thuong",
+                "mood": "folk",
+                "summary": "Đoạn văn tự viết dùng để kiểm tra API.",
+                "rights_type": "original",
+                "source_note": "Dữ liệu kiểm thử.",
+            },
+        )
+        assert created.status_code == 201
+        story_admin = f"/v1/admin/stories/{created.json()['id']}"
+        assert client.get(story_path).status_code == 404
+        cover_path = f"{story_admin}/cover/upload"
+        cover = client.post(cover_path, json={"sha256": "b" * 64})
+        assert cover.status_code == 200
+        assert cover.headers["cache-control"] == "private, no-store"
+        assert cover.json()["content_type"] == "image/webp"
+        assert "/test-covers/" in cover.json()["url"]
+        assert "X-Amz-Signature=" in cover.json()["url"]
+        original_story = created.json()
+        story_payload = {
+            field: value
+            for field, value in original_story.items()
+            if field not in {"id", "published_at"}
+        }
+        cover_key = cover.json()["key"]
+        assert (
+            client.put(
+                story_admin, json={**story_payload, "cover_key": cover_key}
+            ).status_code
+            == 200
+        )
+        assert (
+            client.put(
+                f"{story_admin}/publication", json={"published": True}
+            ).status_code
+            == 422
+        )
+
+        upload = client.post(
+            f"{story_admin}/chapters/1/upload",
+            json={"kind": "audio", "sha256": "a" * 64},
+        )
+        assert upload.status_code == 200
+        assert upload.json()["content_type"] == "audio/mpeg"
+        assert "X-Amz-Signature=" in upload.json()["url"]
+
+        chapter = client.put(
+            f"{story_admin}/chapters/1",
+            json={
+                "number": 1,
+                "slug": "chapter-1",
+                "title": "Đêm đầu",
+                "duration_seconds": 10,
+                "segments": [
+                    {
+                        "id": "p001",
+                        "text": "Đèn vẫn sáng.",
+                        "startTime": 0,
+                        "endTime": 10,
+                    }
+                ],
+                "audio_key": upload.json()["key"],
+            },
+        )
+        assert chapter.status_code == 200
+        assert (
+            client.put(
+                f"{story_admin}/publication", json={"published": True}
+            ).status_code
+            == 200
+        )
+
+        media_path = f"{story_path}/chapters/chapter-1/media"
+        app.dependency_overrides.pop(authenticated_user)
+        assert client.get(media_path).status_code == 401
+        assert client.get(story_path).json()["cover_key"] == cover_key
+        app.dependency_overrides[authenticated_user] = lambda: reader
+        assert client.post(cover_path, json={"sha256": "b" * 64}).status_code == 403
+        media = client.get(media_path)
+        assert media.status_code == 200
+        assert media.headers["cache-control"] == "private, no-store"
+        assert "X-Amz-Signature=" in media.json()["audio_url"]
+        assert client.get("/v1/admin/stories").status_code == 403
+
+        progress_path = f"/v1/me/progress/{slug}"
+        library_path = f"/v1/me/library/{slug}"
+        assert client.get(library_path).json() == {"saved": False}
+        assert client.put(library_path).status_code == 204
+        assert client.put(library_path).status_code == 204
+        assert client.get(library_path).json() == {"saved": True}
+        assert client.get("/v1/me/library").json()["items"][0]["chapter"] is None
+        assert client.put(progress_path, json=progress).status_code == 200
+        assert (
+            client.put(
+                progress_path, json={**progress, "position_seconds": 11}
+            ).status_code
+            == 422
+        )
+        saved = client.get("/v1/me/library", params={"status": "saved"}).json()["items"]
+        assert len(saved) == 1 and saved[0]["progress"]["segment_id"] == "p001"
+        assert saved[0]["chapter"]["slug"] == "chapter-1"
+        assert "segments" not in saved[0]["chapter"]
+        assert client.delete(library_path).status_code == 204
+        assert client.get(library_path).json() == {"saved": False}
+        assert (
+            client.get("/v1/me/library", params={"status": "saved"}).json()["items"]
+            == []
+        )
+        assert client.get(progress_path).json()["position_seconds"] == 3
+
+        comment_list = f"{story_path}/comments"
+        comment = client.post(
+            comment_list, json={"content": "Một bình luận thử nghiệm."}
+        )
+        assert comment.status_code == 201
+        comment_path = f"{comment_list}/{comment.json()['id']}"
+        assert (
+            client.patch(comment_path, json={"content": "Đã sửa."}).status_code == 200
+        )
+
+        app.dependency_overrides[authenticated_user] = lambda: other
+        assert client.get(progress_path).status_code == 404
+        assert client.get("/v1/me/library").json()["items"] == []
+        assert (
+            client.patch(comment_path, json={"content": "Sửa hộ."}).status_code == 403
+        )
+        assert client.delete(comment_path).status_code == 403
+
+        app.dependency_overrides[authenticated_user] = lambda: admin
+        assert client.delete(comment_path).status_code == 204
+        assert client.get(comment_list).json()["items"] == []
+        assert (
+            client.put(
+                f"{story_admin}/publication", json={"published": False}
+            ).status_code
+            == 200
+        )
+        assert client.get(media_path).status_code == 404
+    finally:
+        r2_signer.cache_clear()

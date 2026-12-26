@@ -1,7 +1,8 @@
 "use client";
 
-import Image from "next/image";
+import { StoryCover } from "./StoryCover";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
@@ -18,18 +19,33 @@ import { useAuthStore } from "@/features/auth";
 import { usePlayerStore } from "@/features/player";
 import type { MockStory, StoryChapter } from "../types/story";
 import { StoryCommentsSection } from "./StoryCommentsSection";
+import { StoryBookmarkButton } from "./StoryBookmarkButton";
+import type { ReadingProgress } from "../utils/readingApi";
 
 interface StoryDetailViewProps {
   readonly story: MockStory;
+  readonly progress?: ReadingProgress | null;
 }
 
-export function StoryDetailView({ story }: StoryDetailViewProps) {
+export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
+  const router = useRouter();
   const { user, hasHydrated } = useAuthStore();
   const { currentTrack, isPlaying, selectTrack, togglePlay } = usePlayerStore();
   const isLoggedIn = hasHydrated && user !== null;
   const firstChapter = story.chapters[0];
+  const resumeChapter =
+    progress && !progress.completed
+      ? story.chapters.find(
+          (chapter) => chapter.number === progress.chapterNumber,
+        )
+      : undefined;
+  const entryChapter = resumeChapter ?? firstChapter;
 
   const handlePlayChapter = (chapter: StoryChapter) => {
+    if (story.fromApi) {
+      router.push(`/doc/${story.slug}/${chapter.slug}`);
+      return;
+    }
     const isSameTrack =
       currentTrack?.storyId === story.id &&
       currentTrack?.chapterTitle === chapter.title;
@@ -67,7 +83,8 @@ export function StoryDetailView({ story }: StoryDetailViewProps) {
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
           {/* Ảnh bìa lớn */}
           <div className="relative mx-auto h-72 w-52 shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft shadow-[var(--shadow-float)] sm:mx-0">
-            <Image
+            <StoryCover
+              slug={story.slug}
               src={story.coverUrl}
               alt={`Bìa truyện ${story.title}`}
               fill
@@ -79,17 +96,9 @@ export function StoryDetailView({ story }: StoryDetailViewProps) {
 
           {/* Thông tin & tóm tắt */}
           <div className="flex min-w-0 flex-1 flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-pill bg-sage-soft px-3 py-1 text-xs font-semibold text-ink">
-                {story.genreLabel}
-              </span>
-              <span className="rounded-pill border border-line bg-page px-3 py-1 text-xs font-medium text-ink-secondary">
-                {story.rightsLabel}
-              </span>
-              <span className="rounded-pill bg-lantern-soft/65 px-3 py-1 text-xs font-medium text-ink">
-                Giọng đọc tổng hợp
-              </span>
-            </div>
+            <p className="text-sm font-medium text-sage">
+              {story.genreLabel} · {story.rightsLabel} · Giọng đọc tổng hợp
+            </p>
 
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
@@ -128,18 +137,20 @@ export function StoryDetailView({ story }: StoryDetailViewProps) {
 
             {/* Nút hành động chính */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              {isLoggedIn && firstChapter ? (
+              {isLoggedIn && entryChapter ? (
                 <>
                   <Link
-                    href={`/doc/${story.slug}/${firstChapter.slug}`}
+                    href={`/doc/${story.slug}/${entryChapter.slug}`}
                     className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-lantern px-6 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
                   >
                     <BookOpen className="h-4 w-4" aria-hidden="true" />
-                    <span>Đọc từ chương 1</span>
+                    <span>
+                      {resumeChapter ? "Đọc tiếp" : "Đọc từ chương 1"}
+                    </span>
                   </Link>
                   <button
                     type="button"
-                    onClick={() => handlePlayChapter(firstChapter)}
+                    onClick={() => handlePlayChapter(entryChapter)}
                     className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-page px-5 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
                   >
                     <Headphones
@@ -151,12 +162,18 @@ export function StoryDetailView({ story }: StoryDetailViewProps) {
                 </>
               ) : (
                 <Link
-                  href="/dang-nhap"
+                  href={`/dang-nhap?next=${encodeURIComponent(`/truyen/${story.slug}`)}`}
                   className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-lantern px-6 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95"
                 >
                   <Lock className="h-4 w-4" aria-hidden="true" />
                   <span>Đăng nhập để đọc &amp; nghe</span>
                 </Link>
+              )}
+              {story.fromApi && user && isLoggedIn && (
+                <StoryBookmarkButton
+                  key={`${user.id}/${story.slug}`}
+                  slug={story.slug}
+                />
               )}
             </div>
           </div>
@@ -237,7 +254,7 @@ export function StoryDetailView({ story }: StoryDetailViewProps) {
                       </div>
                     ) : (
                       <Link
-                        href="/dang-nhap"
+                        href={`/dang-nhap?next=${encodeURIComponent(`/truyen/${story.slug}`)}`}
                         className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
                       >
                         <Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -251,7 +268,9 @@ export function StoryDetailView({ story }: StoryDetailViewProps) {
           </section>
 
           {/* Bình luận */}
-          <StoryCommentsSection initialComments={story.comments} />
+          {!story.fromApi && (
+            <StoryCommentsSection initialComments={story.comments} />
+          )}
         </div>
 
         {/* Thông tin nguồn & bản quyền */}
@@ -262,7 +281,7 @@ export function StoryDetailView({ story }: StoryDetailViewProps) {
               aria-hidden="true"
             />
             <div className="space-y-2 text-xs">
-              <h2 className="font-bold tracking-wide text-ink uppercase">
+              <h2 className="text-sm font-bold text-ink">
                 Nguồn &amp; Bản quyền
               </h2>
               <p className="text-ink-secondary">

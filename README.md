@@ -7,8 +7,8 @@ Web đọc truyện kết hợp nghe audio, ưu tiên thẩm mỹ, chuyển đ�
 | Phần | Tình trạng |
 | --- | --- |
 | `pipeline/` | Đã viết, chạy thử bằng engine giả; engine `edge` chưa thử |
-| `web/` | Chưa bắt đầu |
-| `api/` | Chưa bắt đầu |
+| `web/` | Frontend v1 với dữ liệu mẫu |
+| `api/` | Danh mục, Supabase Auth, đọc truyện, liên kết R2, tiến độ, tủ sách, quản trị và bình luận |
 
 Công nghệ sử dụng: xem [TECH_STACK.md](TECH_STACK.md).
 
@@ -83,6 +83,140 @@ Mức ưu tiên: **P1** prototype giao diện, **P2** audio sync, **P3** backend
     api/        FastAPI
     pipeline/   script tạo audio và file sync
     content/    văn bản nguồn
+
+## Chạy backend bằng Docker Compose
+
+Tạo `.env` từ `.env.example` ở thư mục gốc và đặt `POSTGRES_PASSWORD`.
+
+    docker compose up -d --build --wait
+    docker compose ps -a
+    docker compose logs migrate api
+
+Compose đợi PostgreSQL sẵn sàng, chạy `alembic upgrade head`, rồi khởi động API.
+Dữ liệu PostgreSQL nằm trong volume `postgres-data`. API mặc định lắng nghe ở
+`127.0.0.1:8000`. Khi triển khai lên VPS, đặt reverse proxy HTTPS trước API
+và cấu hình `CORS_ORIGINS` theo origin frontend (phân cách bằng dấu phẩy).
+
+- Swagger UI tại `http://localhost:8000/docs`
+- `GET /health` kiểm tra tiến trình API và `GET /ready` kiểm tra kết nối PostgreSQL.
+- `GET /v1/stories`, `GET /v1/stories/{slug}` và
+  `GET /v1/stories/{slug}/chapters` trả danh mục đã xuất bản.
+  Các danh sách nhận `limit` và `offset`. Danh mục truyện hỗ trợ `mood` và `genre_id`.
+
+### Supabase Auth
+
+- Trong Supabase, bật đăng nhập bằng email và dùng khóa ký JWT bất đối xứng
+  ES256 hoặc RS256. Đặt `SUPABASE_URL` trong `.env` ở thư mục gốc và chạy lại Compose.
+- Tạo `web/.env.local` từ `web/.env.example`. Điền cùng URL dự án, publishable
+  key và URL FastAPI mà trình duyệt truy cập được.
+- Trong cấu hình URL của Supabase Auth, đặt Site URL theo origin frontend và
+  cho phép redirect về trang chủ và `/dat-lai-mat-khau`. Ví dụ khi chạy local,
+  thêm `http://localhost:3000/` và `http://localhost:3000/dat-lai-mat-khau`.
+  Luồng xác nhận và đặt lại mật khẩu dùng PKCE. Hãy mở liên kết từ cùng trình
+  duyệt đã gửi yêu cầu.
+
+Frontend gửi access token theo header `Authorization: Bearer <token>` khi gọi
+`GET /v1/me` và `PATCH /v1/me`. FastAPI tạo hồ sơ từ UUID `sub` lần đầu nhận token
+hợp lệ. Quyền quản trị lấy từ `users.role` trong PostgreSQL. Sau khi tài khoản
+đã gọi `GET /v1/me`, người vận hành có quyền DB có thể cấp quyền theo UUID
+bằng `UPDATE users SET role = 'admin' WHERE id = '<UUID>';`. Có thể kiểm tra
+quyền qua `GET /v1/admin/me`.
+
+Thành viên có thể gọi `GET /v1/stories/{slug}/chapters/{chapter_slug}` để lấy
+nội dung và mốc thời gian từng đoạn của chương đã xuất bản.
+
+### Cloudflare R2 cho audio và sync
+
+Tạo bucket riêng tư cho audio và `sync.json`. Điền các biến ở [.env.example](.env.example).
+`R2_ENDPOINT_URL` là S3 API endpoint của tài khoản, dạng
+`https://<account-id>.r2.cloudflarestorage.com`. `R2_BUCKET` là tên bucket.
+Tạo thông tin xác thực **Object Read only** giới hạn vào bucket cho
+`R2_ACCESS_KEY_ID` và `R2_SECRET_ACCESS_KEY`. Nếu cần cấp link upload trong API
+quản trị, tạo thêm cặp **Object Read & Write** cho cùng bucket và điền
+`R2_WRITE_ACCESS_KEY_ID`, `R2_WRITE_SECRET_ACCESS_KEY`. Chạy lại
+`docker compose up -d` sau khi cập nhật env.
+
+Thêm CORS trong phần Settings của bucket. Thay origin dưới đây bằng origin
+frontend thực tế khi triển khai.
+
+~~~json
+[
+  {
+    "AllowedOrigins": ["http://localhost:3000"],
+    "AllowedMethods": ["GET", "HEAD", "PUT"],
+    "AllowedHeaders": ["Content-Type", "Range"],
+    "ExposeHeaders": ["ETag", "Accept-Ranges", "Content-Range"]
+  }
+]
+~~~
+
+Thành viên gọi `GET /v1/stories/{slug}/chapters/{chapter_slug}/media` để lấy
+`audio_url`, `sync_url` và thời hạn tính bằng giây. Link có hiệu lực một giờ.
+Gọi lại endpoint để lấy link mới khi hết hạn. Chương chưa có file trả về
+`null` ở trường tương ứng.
+
+### Ảnh bìa công khai trên R2
+
+Tạo bucket ảnh bìa riêng trong cùng tài khoản R2 và gắn tên miền công khai,
+ví dụ `https://covers.example.com`. Cấu hình `R2_COVER_BUCKET` cùng cặp
+`R2_COVER_WRITE_ACCESS_KEY_ID` và `R2_COVER_WRITE_SECRET_ACCESS_KEY` trong
+`.env`. Cặp khóa cần quyền **Object Read & Write** giới hạn vào bucket ảnh bìa.
+Trong `web/.env.local`, đặt `NEXT_PUBLIC_COVER_BASE_URL=https://covers.example.com`
+và khởi động lại frontend. Nếu upload trực tiếp từ trình duyệt, cấu hình CORS
+trên bucket ảnh để cho phép `PUT` và header `Content-Type` từ origin quản trị.
+
+Quản trị viên gọi `POST /v1/admin/stories/{story_id}/cover/upload` với
+`{"sha256":"<SHA-256 của file WebP>"}`. Gửi file bằng HTTP `PUT` đến URL được
+cấp trong 15 phút, với `Content-Type: image/webp`. Sau khi R2 trả thành công,
+gọi `PUT /v1/admin/stories/{story_id}` với thông tin truyện, `cover_key` bằng
+`key` trả về, và ghi nguồn hoặc giấy phép trong `cover_note`.
+
+API danh mục trả `cover_key` của truyện đã xuất bản. Giao diện v1 ghép khóa với
+tên miền công khai khi slug trùng dữ liệu backend và dùng ảnh mẫu nếu ảnh R2
+chưa có hoặc tải lỗi.
+
+### Tiến độ, tủ sách và bình luận
+
+| API | Hành vi |
+| --- | --- |
+| `GET /v1/me/library?status=saved` | Lấy tủ sách của tài khoản hiện tại, nhận `saved`, `reading` hoặc `completed` |
+| `PUT /v1/me/library/{slug}`, `DELETE /v1/me/library/{slug}` | Lưu hoặc bỏ lưu truyện |
+| `GET /v1/me/progress/{slug}`, `PUT /v1/me/progress/{slug}` | Lấy hoặc cập nhật vị trí đọc/nghe bằng `chapter_slug`, `segment_id`, `position_seconds` và `completed` |
+| `GET /v1/stories/{slug}/comments` | Xem bình luận đã phân trang trên truyện đã xuất bản |
+| `POST /v1/stories/{slug}/comments` | Thành viên đăng bình luận bằng trường `content` |
+| `PATCH /v1/stories/{slug}/comments/{comment_id}` | Tác giả bình luận sửa nội dung |
+| `DELETE /v1/stories/{slug}/comments/{comment_id}` | Tác giả hoặc quản trị viên xóa bình luận |
+
+### Đưa truyện lên kho
+
+1. Dùng tài khoản quản trị gọi `POST /v1/admin/stories` để tạo bản nháp. Dùng
+   `PUT /v1/admin/stories/{story_id}` để cập nhật thông tin và nguồn tác phẩm.
+2. Với mỗi file `audio.mp3` hoặc `sync.json`, tính SHA-256 của file rồi gọi
+   `POST /v1/admin/stories/{story_id}/chapters/{number}/upload` với
+   `kind` là `audio` hoặc `sync` và `sha256` là chuỗi hex 64 ký tự. Gửi file
+   bằng HTTP `PUT` đến `url` trả về, kèm `Content-Type` đúng bằng
+   `content_type`. Chỉ lưu khóa file sau khi R2 trả thành công.
+3. Gọi `PUT /v1/admin/stories/{story_id}/chapters/{number}` với thông tin
+   chương. Dùng `segments` và `duration` từ file sync làm `segments` và
+   `duration_seconds`, rồi gán `audio_key` và `sync_key` từ kết quả bước 2.
+4. Gọi `PUT /v1/admin/stories/{story_id}/publication` với
+   `{"published": true}`. Đặt `published` thành `false` để ẩn truyện.
+
+Các API và schema cụ thể có trong Swagger UI tại `http://localhost:8000/docs`.
+
+Kiểm tra code trong thư mục `api/` với Python 3.12 và uv.
+
+    uv sync --locked
+    uv run ruff format --check
+    uv run ruff check
+    uv run mypy app migrations tests
+    uv run pytest
+
+Sau khi Compose chạy xong migration, có thể chạy thêm test tích hợp trên
+PostgreSQL. Test tạo dữ liệu trong một giao dịch và rollback khi kết thúc.
+Chạy lệnh này từ thư mục gốc trong PowerShell.
+
+    docker compose run --rm --no-deps -T --user 0 -e WICKTALE_TEST_POSTGRES=1 -v "${PWD}/api/tests:/app/tests:ro" api uv run --locked pytest -q -p no:cacheprovider
 
 ## Chạy pipeline
 

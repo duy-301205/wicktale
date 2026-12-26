@@ -41,11 +41,11 @@ export function AmbientMixerCard() {
       <div className="flex items-center justify-between gap-2">
         <h2
           id="ambient-mixer-heading"
-          className="text-xs font-bold tracking-wide text-ink uppercase"
+          className="text-sm font-bold text-ink"
         >
           Bộ trộn âm thanh nền
         </h2>
-        <span className="rounded-pill bg-sage-soft px-2.5 py-0.5 text-[11px] font-medium text-ink">
+        <span className="text-xs font-medium text-ink-muted">
           Tách giọng đọc
         </span>
       </div>

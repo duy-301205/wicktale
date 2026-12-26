@@ -1,10 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import {
-  MOCK_STORIES,
-  StoryDetailView,
-  getStoryBySlug,
-} from "@/features/stories";
+import { MOCK_STORIES, ApiStoryView, getStoryBySlug } from "@/features/stories";
 
 interface StoryDetailPageProps {
   readonly params: Promise<{ readonly slug: string }>;
@@ -21,7 +16,7 @@ export async function generateMetadata({
   const story = getStoryBySlug(slug);
 
   if (!story) {
-    return { title: "Không tìm thấy truyện" };
+    return { title: "Chi tiết truyện" };
   }
 
   return {
@@ -34,11 +29,7 @@ export default async function StoryDetailPage({
   params,
 }: StoryDetailPageProps) {
   const { slug } = await params;
-  const story = getStoryBySlug(slug);
-
-  if (!story) {
-    notFound();
-  }
-
-  return <StoryDetailView story={story} />;
+  return (
+    <ApiStoryView key={slug} slug={slug} fallback={getStoryBySlug(slug)} />
+  );
 }

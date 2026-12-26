@@ -12,6 +12,7 @@
   --text-secondary: #686054;
   --text-muted: #8a8173;
   --text-on-accent: #2f2a24;
+  --text-error: #9b332b;
 
   --accent-primary: #e3af62;
   --accent-primary-hover: #cf994a;
@@ -82,6 +83,7 @@
 }
 
 [data-site-theme="night"] {
+  --text-error: #f5a49a;
   --bg-page: #1b2024;
   --bg-surface: #242a2f;
   --bg-surface-elevated: rgba(36, 42, 47, 0.94);
@@ -104,6 +106,7 @@
 }
 
 [data-site-theme="midnight"] {
+  --text-error: #f5a49a;
   --bg-page: #0a141a;
   --bg-surface: #101d24;
   --bg-surface-elevated: rgba(16, 29, 36, 0.94);
@@ -181,6 +184,7 @@
   --color-ink-secondary: var(--text-secondary);
   --color-ink-muted: var(--text-muted);
   --color-on-accent: var(--text-on-accent);
+  --color-error: var(--text-error);
 
   --color-lantern: var(--accent-primary);
   --color-lantern-hover: var(--accent-primary-hover);
@@ -195,7 +199,7 @@
 
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-lora), ui-serif, Georgia, serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-mono: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { StoryCover } from "@/features/stories";
 import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import type { AuthUser } from "@/features/auth";
@@ -46,7 +46,8 @@ export function DashboardView({ user }: DashboardViewProps) {
           >
             <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
               <div className="relative h-60 w-44 shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft shadow-[var(--shadow-soft)]">
-                <Image
+                <StoryCover
+                  slug={HERO_STORY.slug}
                   src={HERO_STORY.coverUrl}
                   alt={`Bìa truyện ${HERO_STORY.title}`}
                   fill
@@ -57,19 +58,12 @@ export function DashboardView({ user }: DashboardViewProps) {
               </div>
 
               <div className="flex min-w-0 flex-1 flex-col gap-3.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center rounded-pill border border-line bg-surface px-3 py-0.5 text-xs font-semibold text-sage">
-                    {HERO_STORY.rightsLabel}
-                  </span>
-                  <span className="text-xs font-medium text-ink-secondary">
-                    {HERO_STORY.genreLabel}
-                  </span>
-                  {HERO_STORY.isSyntheticVoice && (
-                    <span className="rounded-pill bg-lantern-soft/65 px-2.5 py-0.5 text-[11px] font-medium text-ink">
-                      {LANDING_COPY.heroVoiceNote}
-                    </span>
-                  )}
-                </div>
+                <p className="text-sm font-medium text-ink-secondary">
+                  {HERO_STORY.genreLabel} · {HERO_STORY.rightsLabel}
+                  {HERO_STORY.isSyntheticVoice
+                    ? ` · ${LANDING_COPY.heroVoiceNote}`
+                    : ""}
+                </p>
 
                 <div>
                   <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-[1.7rem]">
@@ -144,7 +138,8 @@ export function DashboardView({ user }: DashboardViewProps) {
                   >
                     <div className="flex items-start gap-3.5">
                       <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-sm border border-line bg-sage-soft">
-                        <Image
+                        <StoryCover
+                          slug={story.slug}
                           src={story.coverUrl}
                           alt={`Bìa truyện ${story.title}`}
                           fill
@@ -203,7 +198,7 @@ export function DashboardView({ user }: DashboardViewProps) {
                 aria-hidden="true"
               />
               <div className="space-y-1">
-                <h2 className="text-xs font-bold tracking-wide text-ink uppercase">
+                <h2 className="text-sm font-bold text-ink">
                   {LANDING_COPY.rightsNoticeTitle}
                 </h2>
                 <p className="text-xs leading-relaxed text-ink-secondary">

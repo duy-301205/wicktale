@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { AmbientAudioSync } from "@/features/ambient";
 import { GlobalAudioShell } from "@/features/player";
 import { AppFooter } from "./AppFooter";
@@ -10,6 +13,18 @@ interface AppShellProps {
 }
 
 export function AppShell({ children }: AppShellProps) {
+  const pathname = usePathname();
+  const isAdminRoute = pathname.startsWith("/admin");
+
+  if (isAdminRoute) {
+    return (
+      <>
+        {children}
+        <AmbientAudioSync />
+      </>
+    );
+  }
+
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-clip">
       <AppHeader />

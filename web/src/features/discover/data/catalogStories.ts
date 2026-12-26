@@ -1,4 +1,8 @@
-import { getAllMockStories, type GenreId } from "@/features/stories";
+import {
+  getAllMockStories,
+  type GenreId,
+  type MockStory,
+} from "@/features/stories";
 
 export type GenreCategory = "all" | GenreId;
 
@@ -29,8 +33,10 @@ export interface CatalogStory {
   readonly isSyntheticVoice: boolean;
 }
 
-export function getCatalogStories(): readonly CatalogStory[] {
-  return getAllMockStories().map((story) => ({
+export function getCatalogStories(
+  stories: readonly MockStory[] = getAllMockStories(),
+): readonly CatalogStory[] {
+  return stories.map((story) => ({
     id: story.id,
     slug: story.slug,
     title: story.title,
@@ -38,14 +44,14 @@ export function getCatalogStories(): readonly CatalogStory[] {
     genreId: story.genreId,
     genreLabel: story.genreLabel,
     rightsLabel: story.rightsLabel,
-    chapterCountLabel: `${story.chapters.length} chương`,
-    durationLabel: story.totalDurationLabel,
+    chapterCountLabel: story.fromApi ? "" : `${story.chapters.length} chương`,
+    durationLabel: story.fromApi ? "" : story.totalDurationLabel,
     summary: story.summary,
     coverUrl: story.coverUrl,
     viewsCount: story.viewsCount,
     commentsCount: story.commentsCount,
     isSyntheticVoice: story.chapters.some(
-      (chapter) => chapter.isSyntheticVoice
+      (chapter) => chapter.isSyntheticVoice,
     ),
   }));
 }

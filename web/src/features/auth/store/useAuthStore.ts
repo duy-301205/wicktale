@@ -1,68 +1,32 @@
-import { create } from "zustand";
-import { persist } from "zustand/middleware";
+﻿import { create } from "zustand";
+import { requestAccount, type AuthUser } from "../accountApi";
+import { authCopy } from "../authCopy";
+import { supabase } from "../supabase";
 
-export interface AuthUser {
-  readonly name: string;
-  readonly email: string;
-  readonly bio?: string;
-}
+export type { AuthUser } from "../accountApi";
 
 interface AuthState {
   readonly user: AuthUser | null;
   readonly hasHydrated: boolean;
-  readonly login: (payload: { email: string; name?: string }) => void;
-  readonly updateProfile: (payload: { name: string; bio?: string }) => void;
-  readonly logout: () => void;
-  readonly setHasHydrated: (value: boolean) => void;
+  readonly updateProfile: (profile: {
+    name: string;
+    bio?: string;
+  }) => Promise<void>;
+  readonly logout: () => Promise<void>;
 }
 
-function deriveNameFromEmail(email: string): string {
-  const rawPrefix = email.split("@")[0]?.trim() || "Bạn đọc";
-  const cleaned = rawPrefix.replace(/[._-]+/g, " ").trim();
-  if (!cleaned) {
-    return "Bạn đọc";
-  }
-  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-}
-
-export const useAuthStore = create<AuthState>()(
-  persist(
-    (set) => ({
-      user: null,
-      hasHydrated: false,
-      login: ({ email, name }) => {
-        const trimmedEmail = email.trim() || "docgia@wicktale.vn";
-        const displayName = name?.trim() || deriveNameFromEmail(trimmedEmail);
-        set({
-          user: {
-            name: displayName,
-            email: trimmedEmail,
-            bio: "Yêu thích đọc truyện chậm rãi vào mỗi tối.",
-          },
-        });
-      },
-      updateProfile: ({ name, bio }) =>
-        set((state) => {
-          if (!state.user) {
-            return state;
-          }
-          return {
-            user: {
-              ...state.user,
-              name: name.trim() || state.user.name,
-              bio: bio?.trim() ?? state.user.bio,
-            },
-          };
-        }),
-      logout: () => set({ user: null }),
-      setHasHydrated: (value) => set({ hasHydrated: value }),
-    }),
-    {
-      name: "wicktale-mock-auth",
-      partialize: (state) => ({ user: state.user }),
-      onRehydrateStorage: () => (state) => {
-        state?.setHasHydrated(true);
-      },
-    }
-  )
-);
+export const useAuthStore = create<AuthState>()((set, get) => ({
+  user: null,
+  hasHydrated: false,
+  updateProfile: async (profile) => {
+    const { data, error } = await supabase().auth.getSession();
+    if (error || !data.session) throw new Error(authCopy.profileFailed);
+    const updated = await requestAccount(data.session.access_token, profile);
+    if (get().user?.id === updated.id) set({ user: updated });
+  },
+  logout: async () => {
+    const { error } = await supabase().auth.signOut({ scope: "local" });
+    if (error) throw new Error(authCopy.logoutFailed);
+    set({ user: null });
+  },
+}));

@@ -4,19 +4,44 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
-import { useAuthStore } from "../store/useAuthStore";
+import { authCopy } from "../authCopy";
+import { supabase } from "../supabase";
 
 export function RegisterForm() {
   const router = useRouter();
-  const login = useAuthStore((state) => state.login);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    login({ email, name });
-    router.push("/");
+    setPending(true);
+    setFailed(false);
+    setMessage("");
+    try {
+      const { data, error } = await supabase().auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: { name: name.trim() },
+          emailRedirectTo: window.location.origin,
+        },
+      });
+      if (error) throw error;
+      if (!data.session) {
+        setMessage(authCopy.signupSent);
+        return;
+      }
+      router.push("/");
+    } catch {
+      setFailed(true);
+      setMessage(authCopy.signupFailed);
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
@@ -45,6 +70,8 @@ export function RegisterForm() {
             id="register-name"
             type="text"
             autoComplete="name"
+            maxLength={100}
+            required
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Minh"
@@ -63,6 +90,7 @@ export function RegisterForm() {
             id="register-email"
             type="email"
             autoComplete="email"
+            required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="minh@example.com"
@@ -81,16 +109,23 @@ export function RegisterForm() {
             id="register-password"
             type="password"
             autoComplete="new-password"
+            required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            placeholder="Nhập mật khẩu bất kỳ"
+            minLength={8}
             className="h-11 w-full rounded-pill border border-line bg-page px-4 text-sm text-ink placeholder:text-ink-muted focus:border-line-strong focus:outline-none"
           />
         </div>
 
+        {message && (
+          <p role={failed ? "alert" : "status"} className="text-sm text-ink">
+            {message}
+          </p>
+        )}
         <button
+          disabled={pending}
           type="submit"
-          className="mt-2 flex min-h-[var(--touch-min)] w-full items-center justify-center rounded-pill bg-lantern text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+          className="mt-2 flex min-h-[var(--touch-min)] w-full cursor-pointer items-center justify-center rounded-pill bg-lantern text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern disabled:cursor-wait"
         >
           Đăng ký tài khoản
         </button>

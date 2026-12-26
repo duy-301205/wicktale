@@ -32,7 +32,7 @@ export function SleepTimerCard() {
         <div className="min-w-0 flex-1">
           <h2
             id="sleep-timer-heading"
-            className="text-xs font-bold tracking-wide text-ink uppercase"
+            className="text-sm font-bold text-ink"
           >
             Đèn dầu hẹn giờ
           </h2>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, LogOut, User } from "lucide-react";
+import { authCopy } from "../authCopy";
 import { type AuthUser, useAuthStore } from "../store/useAuthStore";
 
 interface UserMenuProps {
@@ -13,13 +14,14 @@ interface UserMenuProps {
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
   const first = parts[0]?.[0] ?? "W";
-  const last = parts.length > 1 ? parts[parts.length - 1]?.[0] ?? "" : "";
+  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
   return `${first}${last}`.toUpperCase();
 }
 
 export function UserMenu({ user }: UserMenuProps) {
   const router = useRouter();
   const logout = useAuthStore((state) => state.logout);
+  const [logoutError, setLogoutError] = useState(false);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -47,10 +49,14 @@ export function UserMenu({ user }: UserMenuProps) {
     };
   }, []);
 
-  const handleLogout = () => {
-    setOpen(false);
-    logout();
-    router.push("/");
+  const handleLogout = async () => {
+    try {
+      await logout();
+      setOpen(false);
+      router.push("/");
+    } catch {
+      setLogoutError(true);
+    }
   };
 
   return (
@@ -110,6 +116,7 @@ export function UserMenu({ user }: UserMenuProps) {
             <LogOut className="h-4 w-4 text-lantern" aria-hidden="true" />
             <span>Đăng xuất</span>
           </button>
+          {logoutError && <p role="alert">{authCopy.logoutFailed}</p>}
         </div>
       )}
     </div>

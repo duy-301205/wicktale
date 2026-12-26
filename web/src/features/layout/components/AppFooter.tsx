@@ -9,7 +9,7 @@ export function AppFooter() {
   const pathname = usePathname();
   const isAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));
 
-  if (isAuthRoute) {
+  if (isAuthRoute || pathname.startsWith("/admin")) {
     return null;
   }
 

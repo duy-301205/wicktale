@@ -1,0 +1,99 @@
+import {
+  list,
+  parseChapter,
+  parseStory,
+  record,
+  storyRequest,
+} from "./storyApi";
+
+export interface ReadingProgress {
+  readonly chapterNumber: number;
+  readonly segmentId: string | null;
+  readonly positionSeconds: number;
+  readonly completed: boolean;
+}
+
+function parseProgress(value: unknown): ReadingProgress | null {
+  if (value === null) return null;
+  const row = record(value);
+  if (
+    typeof row.chapter_number !== "number" ||
+    !Number.isInteger(row.chapter_number) ||
+    typeof row.position_seconds !== "number" ||
+    !Number.isFinite(row.position_seconds) ||
+    typeof row.completed !== "boolean" ||
+    (row.segment_id !== null && typeof row.segment_id !== "string")
+  )
+    throw new Error("Invalid reading progress");
+  return {
+    chapterNumber: row.chapter_number,
+    segmentId: row.segment_id,
+    positionSeconds: row.position_seconds,
+    completed: row.completed,
+  };
+}
+
+const progressPath = (slug: string) =>
+  `/v1/me/progress/${encodeURIComponent(slug)}`;
+const bookmarkPath = (slug: string) =>
+  `/v1/me/library/${encodeURIComponent(slug)}`;
+
+export async function readProgress(
+  slug: string,
+  token: string,
+  signal: AbortSignal,
+) {
+  return parseProgress(await storyRequest(progressPath(slug), signal, token));
+}
+
+export async function writeProgress(
+  slug: string,
+  chapterSlug: string,
+  progress: Omit<ReadingProgress, "chapterNumber">,
+  token: string,
+) {
+  await storyRequest(progressPath(slug), new AbortController().signal, token, {
+    method: "PUT",
+    keepalive: true,
+    body: {
+      chapter_slug: chapterSlug,
+      segment_id: progress.segmentId,
+      position_seconds: progress.positionSeconds,
+      completed: progress.completed,
+    },
+  });
+}
+
+export async function readBookmark(
+  slug: string,
+  token: string,
+  signal: AbortSignal,
+): Promise<boolean> {
+  const result = record(await storyRequest(bookmarkPath(slug), signal, token));
+  if (typeof result.saved !== "boolean") throw new Error("Invalid bookmark");
+  return result.saved;
+}
+
+export async function writeBookmark(
+  slug: string,
+  saved: boolean,
+  token: string,
+) {
+  await storyRequest(bookmarkPath(slug), new AbortController().signal, token, {
+    method: saved ? "PUT" : "DELETE",
+  });
+}
+
+export async function loadLibrary(token: string, signal: AbortSignal) {
+  return (await list("/v1/me/library", signal, token)).map((value) => {
+    const item = record(value);
+    if (typeof item.saved !== "boolean")
+      throw new Error("Invalid library entry");
+    return {
+      story: parseStory(item.story),
+      progress: parseProgress(item.progress),
+      saved: item.saved,
+      chapter: item.chapter == null ? null : parseChapter(item.chapter),
+    };
+  });
+}

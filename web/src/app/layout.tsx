@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import { JetBrains_Mono, Lora, Plus_Jakarta_Sans } from "next/font/google";
+import { Lora, Plus_Jakarta_Sans } from "next/font/google";
 import { AppShell } from "@/features/layout";
+import { AuthSessionSync } from "@/features/auth";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -15,28 +17,27 @@ const lora = Lora({
   weight: ["400", "500", "600", "700"],
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500"],
-});
-
 export const metadata: Metadata = {
   title: {
-    default: "Wicktale — Đèn đêm kể chuyện",
+    default: "Wicktale · Đèn đêm kể chuyện",
     template: "%s | Wicktale",
   },
   description:
     "Web đọc truyện kết hợp nghe audio, ưu tiên thẩm mỹ ấm áp và trải nghiệm đọc chìm đắm.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
   return (
     <html
       lang="vi"
-      className={`${plusJakartaSans.variable} ${lora.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${plusJakartaSans.variable} ${lora.variable} h-full antialiased`}
     >
       <body className="ghibli-ambient-bg min-h-full flex flex-col bg-page text-ink selection:bg-lantern-soft selection:text-ink">
+        <AuthSessionSync />
         <AppShell>{children}</AppShell>
       </body>
     </html>

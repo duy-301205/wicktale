@@ -1,41 +1,51 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Image from "next/image";
+import { useEffect, useState } from "react";
+import { loadLibrary, StoryCover, writeBookmark } from "@/features/stories";
 import Link from "next/link";
-import {
-  Compass,
-  Lock,
-  Pause,
-  Play,
-  RotateCcw,
-  Trash2,
-} from "lucide-react";
-import { useAuthStore } from "@/features/auth";
+import { Compass, Lock, Play, Trash2 } from "lucide-react";
+import { getAccessToken, useAuthStore } from "@/features/auth";
 import { WicktaleLoader } from "@/features/layout";
-import { usePlayerStore } from "@/features/player";
-import {
-  INITIAL_LIBRARY_STORIES,
-  LIBRARY_TABS,
-  type LibraryStory,
-  type LibraryTab,
-} from "../data/sampleLibrary";
+import { LIBRARY_TABS, type LibraryTab } from "../data/libraryTabs";
+
+type LibraryEntry = Awaited<ReturnType<typeof loadLibrary>>[number];
+
+function matchesTab(item: LibraryEntry, tab: LibraryTab): boolean {
+  if (tab === "all") return true;
+  if (tab === "saved") return item.saved;
+  return (
+    item.progress !== null && item.progress.completed === (tab === "completed")
+  );
+}
 
 export function LibraryView() {
   const { user, hasHydrated } = useAuthStore();
-  const { currentTrack, isPlaying, selectTrack, togglePlay } = usePlayerStore();
-
+  const userId = user?.id;
   const [activeTab, setActiveTab] = useState<LibraryTab>("all");
-  const [stories, setStories] = useState<readonly LibraryStory[]>(
-    INITIAL_LIBRARY_STORIES
-  );
+  const [library, setLibrary] = useState<{
+    userId: string;
+    items: LibraryEntry[];
+  }>();
+  const [failedFor, setFailedFor] = useState<string>();
+  const [removing, setRemoving] = useState<string>();
+  const [removeFailed, setRemoveFailed] = useState(false);
 
-  const visibleStories = useMemo(() => {
-    if (activeTab === "all") {
-      return stories;
-    }
-    return stories.filter((story) => story.status === activeTab);
-  }, [activeTab, stories]);
+  useEffect(() => {
+    if (!userId) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    void getAccessToken()
+      .then((token) => loadLibrary(token, signal))
+      .then(
+        (items) => {
+          if (!signal.aborted) setLibrary({ userId, items });
+        },
+        () => {
+          if (!signal.aborted) setFailedFor(userId);
+        },
+      );
+    return () => controller.abort();
+  }, [userId]);
 
   if (!hasHydrated) {
     return <WicktaleLoader label="Đang mở tủ sách của bạn..." />;
@@ -51,12 +61,12 @@ export function LibraryView() {
           Đăng nhập để xem tủ sách của bạn
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-          Tủ sách lưu lại các truyện bạn đang đọc dở, tiến độ nghe audio và
-          danh sách yêu thích trên mọi thiết bị.
+          Tủ sách lưu lại các truyện bạn đang đọc dở, tiến độ nghe audio và danh
+          sách yêu thích trên mọi thiết bị.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
-            href="/dang-nhap"
+            href="/dang-nhap?next=%2Ftu-sach"
             className="inline-flex min-h-[var(--touch-min)] items-center justify-center rounded-pill bg-lantern px-6 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95"
           >
             Đăng nhập ngay
@@ -72,28 +82,43 @@ export function LibraryView() {
     );
   }
 
-  const handlePlayStory = (story: LibraryStory) => {
-    if (currentTrack?.storyId === story.id) {
-      togglePlay();
-      return;
+  if (failedFor === user.id && library?.userId !== user.id) {
+    return (
+      <p role="alert" className="text-error">
+        Ch?a th? t?i t? s?ch. Vui l?ng t?i l?i trang.
+      </p>
+    );
+  }
+  if (library?.userId !== user.id) {
+    return <WicktaleLoader label="?ang t?i t? s?ch?" />;
+  }
+  const entries = library.items;
+  const visibleStories = entries.filter((item) => matchesTab(item, activeTab));
+
+  const handleRemoveStory = async (slug: string) => {
+    setRemoving(slug);
+    setRemoveFailed(false);
+    try {
+      await writeBookmark(slug, false, await getAccessToken());
+      setLibrary((previous) =>
+        previous?.userId === user.id
+          ? {
+              ...previous,
+              items: previous.items.flatMap((item) =>
+                item.story.slug !== slug
+                  ? [item]
+                  : item.progress
+                    ? [{ ...item, saved: false }]
+                    : [],
+              ),
+            }
+          : previous,
+      );
+    } catch {
+      setRemoveFailed(true);
+    } finally {
+      setRemoving(undefined);
     }
-
-    selectTrack({
-      storyId: story.id,
-      title: story.title,
-      chapterTitle: story.chapterTitle,
-      rightsLabel: story.rightsLabel,
-      durationLabel: story.durationLabel,
-      isSyntheticVoice: story.isSyntheticVoice,
-    });
-  };
-
-  const handleRemoveStory = (storyId: string) => {
-    setStories((prev) => prev.filter((item) => item.id !== storyId));
-  };
-
-  const handleRestoreSample = () => {
-    setStories(INITIAL_LIBRARY_STORIES);
   };
 
   return (
@@ -107,18 +132,13 @@ export function LibraryView() {
             Theo dõi tiến độ đọc, nghe tiếp chương dở và các truyện bạn đã lưu.
           </p>
         </div>
-
-        {stories.length < INITIAL_LIBRARY_STORIES.length && (
-          <button
-            type="button"
-            onClick={handleRestoreSample}
-            className="inline-flex min-h-[var(--touch-min)] items-center gap-2 self-start rounded-pill border border-line bg-surface px-4 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft sm:self-auto"
-          >
-            <RotateCcw className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
-            <span>Khôi phục danh sách mẫu</span>
-          </button>
-        )}
       </header>
+
+      {removeFailed && (
+        <p role="alert" className="text-sm text-error">
+          Ch?a th? b? l?u truy?n.
+        </p>
+      )}
 
       {/* Tabs phân loại trong Tủ sách */}
       <div
@@ -128,10 +148,9 @@ export function LibraryView() {
       >
         {LIBRARY_TABS.map((tab) => {
           const active = activeTab === tab.id;
-          const count =
-            tab.id === "all"
-              ? stories.length
-              : stories.filter((item) => item.status === tab.id).length;
+          const count = entries.filter((item) =>
+            matchesTab(item, tab.id),
+          ).length;
 
           return (
             <button
@@ -174,15 +193,30 @@ export function LibraryView() {
         </section>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleStories.map((story) => {
-            const isCurrent = currentTrack?.storyId === story.id;
-            const isCurrentPlaying = isCurrent && isPlaying;
-            const primaryLabel =
-              story.status === "completed"
-                ? "Nghe & đọc lại"
-                : story.status === "saved"
-                  ? "Bắt đầu nghe & đọc"
-                  : "Tiếp tục nghe & đọc";
+          {visibleStories.map(({ story, chapter, progress, saved }) => {
+            const progressPercent = progress?.completed
+              ? 100
+              : chapter?.durationSeconds && progress
+                ? Math.round(
+                    Math.min(
+                      100,
+                      Math.max(
+                        0,
+                        (progress.positionSeconds / chapter.durationSeconds) *
+                          100,
+                      ),
+                    ),
+                  )
+                : 0;
+            const primaryLabel = progress?.completed
+              ? "??c l?i"
+              : progress && chapter
+                ? "??c & nghe ti?p"
+                : "M? truy?n";
+            const href =
+              chapter && !progress?.completed
+                ? `/doc/${story.slug}/${chapter.slug}`
+                : `/truyen/${story.slug}`;
 
             return (
               <article
@@ -191,7 +225,8 @@ export function LibraryView() {
               >
                 <div className="flex items-start gap-4">
                   <div className="relative h-24 w-18 shrink-0 overflow-hidden rounded-sm border border-line bg-sage-soft">
-                    <Image
+                    <StoryCover
+                      slug={story.slug}
                       src={story.coverUrl}
                       alt={`Bìa truyện ${story.title}`}
                       fill
@@ -206,7 +241,7 @@ export function LibraryView() {
                         {story.genreLabel}
                       </span>
                       <span className="font-mono text-[11px] text-ink-secondary tabular-nums">
-                        {story.durationLabel}
+                        {chapter?.durationLabel}
                       </span>
                     </div>
 
@@ -214,11 +249,11 @@ export function LibraryView() {
                       {story.title}
                     </h2>
                     <p className="line-clamp-1 text-xs font-medium text-ink-secondary">
-                      {story.chapterTitle}
+                      {chapter?.title ?? "?? l?u v?o t? s?ch"}
                     </p>
                     <p className="text-[11px] text-ink-muted">
                       {story.rightsLabel}
-                      {story.isSyntheticVoice ? " • Giọng tổng hợp" : ""}
+                      {chapter?.isSyntheticVoice ? " • Giọng tổng hợp" : ""}
                     </p>
                   </div>
                 </div>
@@ -228,45 +263,37 @@ export function LibraryView() {
                     <div className="flex items-center justify-between text-[11px] text-ink-secondary">
                       <span>Tiến độ</span>
                       <span className="font-mono tabular-nums">
-                        {story.progressPercent}%
+                        {progressPercent}%
                       </span>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-pill bg-subtle">
                       <div
                         className="h-full rounded-pill bg-sage-track"
-                        style={{ width: `${story.progressPercent}%` }}
+                        style={{ width: `${progressPercent}%` }}
                       />
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handlePlayStory(story)}
+                    <Link
+                      href={href}
                       className="inline-flex min-h-[var(--touch-min)] flex-1 items-center justify-center gap-2 rounded-pill bg-lantern px-4 text-xs font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
                     >
-                      {isCurrentPlaying ? (
-                        <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                      ) : (
-                        <Play
-                          className="h-3.5 w-3.5 fill-current"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>
-                        {isCurrentPlaying ? "Đang phát" : primaryLabel}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveStory(story.id)}
-                      aria-label={`Bỏ ${story.title} khỏi tủ sách`}
-                      title="Bỏ khỏi tủ sách"
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-pill border border-line bg-page text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                      {primaryLabel}
+                    </Link>
+                    {saved && (
+                      <button
+                        type="button"
+                        disabled={removing !== undefined}
+                        onClick={() => handleRemoveStory(story.slug)}
+                        aria-label={`B? l?u ${story.title}`}
+                        title="B? l?u"
+                        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-pill border border-line bg-page text-ink-secondary transition-colors hover:border-line-strong hover:text-ink disabled:cursor-wait"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </article>

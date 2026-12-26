@@ -16,6 +16,10 @@ export function AppHeader() {
   const { user, hasHydrated } = useAuthStore();
   const isAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));
 
+  if (pathname.startsWith("/admin")) {
+    return null;
+  }
+
   if (isAuthRoute) {
     return (
       <header className="sticky top-0 z-40 border-b border-line bg-glass backdrop-blur-md">
