@@ -48,3 +48,9 @@ def find_chapter(
             Chapter.slug == chapter_slug,
         )
     )
+
+
+def find_chapter_number(session: Session, story_id: int, number: int) -> Chapter | None:
+    return session.scalar(
+        select(Chapter).where(Chapter.story_id == story_id, Chapter.number == number)
+    )

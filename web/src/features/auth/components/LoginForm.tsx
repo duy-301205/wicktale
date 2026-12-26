@@ -28,6 +28,7 @@ export function LoginForm() {
       const path =
         next &&
         (next === "/tu-sach" ||
+          next === "/admin" ||
           /^\/(?:doc|truyen)\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(next))
           ? next
           : "/";

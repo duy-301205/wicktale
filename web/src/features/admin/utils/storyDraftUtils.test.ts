@@ -63,4 +63,16 @@ describe("validateSyncAgainstParagraphs", () => {
     assert.equal(res.valid, true);
     assert.equal(res.parsed?.segments.length, 2);
   });
+
+  it("từ chối các đoạn có thời gian chồng nhau", () => {
+    const json = JSON.stringify({
+      version: 1,
+      duration: 10,
+      segments: [
+        { id: "p001", text: paragraphs[0], startTime: 0, endTime: 6 },
+        { id: "p002", text: paragraphs[1], startTime: 5, endTime: 10 },
+      ],
+    });
+    assert.equal(validateSyncAgainstParagraphs(json, paragraphs).valid, false);
+  });
 });

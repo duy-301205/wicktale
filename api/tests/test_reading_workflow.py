@@ -90,7 +90,15 @@ def test_reading_workflow(session: Session, monkeypatch: pytest.MonkeyPatch) -> 
         story_payload = {
             field: value
             for field, value in original_story.items()
-            if field not in {"id", "published_at"}
+            if field
+            not in {
+                "id",
+                "published_at",
+                "hidden_at",
+                "updated_at",
+                "updated_by",
+                "has_audio",
+            }
         }
         cover_key = cover.json()["key"]
         assert (
@@ -114,31 +122,34 @@ def test_reading_workflow(session: Session, monkeypatch: pytest.MonkeyPatch) -> 
         assert upload.json()["content_type"] == "audio/mpeg"
         assert "X-Amz-Signature=" in upload.json()["url"]
 
-        chapter = client.put(
-            f"{story_admin}/chapters/1",
+        edition = client.put(
+            f"{story_admin}/edition",
             json={
-                "number": 1,
-                "slug": "chapter-1",
-                "title": "Đêm đầu",
-                "duration_seconds": 10,
-                "segments": [
-                    {
-                        "id": "p001",
-                        "text": "Đèn vẫn sáng.",
-                        "startTime": 0,
-                        "endTime": 10,
-                    }
-                ],
-                "audio_key": upload.json()["key"],
+                "story": {**story_payload, "cover_key": cover_key},
+                "chapter": {
+                    "number": 1,
+                    "slug": "chapter-1",
+                    "title": "Đêm đầu",
+                    "duration_seconds": 10,
+                    "segments": [
+                        {
+                            "id": "p001",
+                            "text": "Đèn vẫn sáng.",
+                            "startTime": 0,
+                            "endTime": 10,
+                        }
+                    ],
+                    "audio_key": upload.json()["key"],
+                },
             },
         )
-        assert chapter.status_code == 200
+        assert edition.status_code == 200
         assert (
-            client.put(
-                f"{story_admin}/publication", json={"published": True}
-            ).status_code
-            == 200
+            edition.json()["published_at"]
+            and edition.json()["updated_by"] == admin.name
         )
+        assert client.get(f"{story_admin}/chapters/1/media").status_code == 200
+        assert client.get("/v1/admin/stories").json()["items"][0]["has_audio"] is True
 
         media_path = f"{story_path}/chapters/chapter-1/media"
         app.dependency_overrides.pop(authenticated_user)

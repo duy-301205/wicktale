@@ -34,7 +34,7 @@ export function splitChapterParagraphs(rawText: string): readonly string[] {
  */
 export function validateSyncAgainstParagraphs(
   rawJson: string,
-  paragraphs: readonly string[]
+  paragraphs: readonly string[],
 ): SyncValidationResult {
   if (!rawJson.trim()) {
     return { valid: false, message: "Chưa có nội dung sync.json." };
@@ -44,7 +44,10 @@ export function validateSyncAgainstParagraphs(
   try {
     data = JSON.parse(rawJson);
   } catch {
-    return { valid: false, message: "File sync.json không đúng định dạng JSON." };
+    return {
+      valid: false,
+      message: "File sync.json không đúng định dạng JSON.",
+    };
   }
 
   if (typeof data !== "object" || data === null) {
@@ -55,8 +58,21 @@ export function validateSyncAgainstParagraphs(
   if (!Array.isArray(record.segments)) {
     return { valid: false, message: "Thiếu mảng segments trong sync.json." };
   }
+  if (
+    record.version !== 1 ||
+    typeof record.duration !== "number" ||
+    !Number.isFinite(record.duration) ||
+    record.duration <= 0
+  ) {
+    return {
+      valid: false,
+      message: "sync.json cần version 1 và thời lượng lớn hơn 0.",
+    };
+  }
 
   const segments: ParsedSyncSegment[] = [];
+  const ids = new Set<string>();
+  let previousEnd = 0;
   for (const item of record.segments) {
     if (typeof item !== "object" || item === null) {
       return { valid: false, message: "Có phần tử segment không hợp lệ." };
@@ -64,10 +80,17 @@ export function validateSyncAgainstParagraphs(
     const seg = item as Record<string, unknown>;
     if (
       typeof seg.id !== "string" ||
+      !seg.id ||
+      seg.id.length > 120 ||
+      ids.has(seg.id) ||
       typeof seg.text !== "string" ||
       typeof seg.startTime !== "number" ||
       typeof seg.endTime !== "number" ||
-      seg.endTime < seg.startTime
+      !Number.isFinite(seg.startTime) ||
+      !Number.isFinite(seg.endTime) ||
+      seg.startTime < previousEnd ||
+      seg.endTime < seg.startTime ||
+      seg.endTime > record.duration
     ) {
       return {
         valid: false,
@@ -80,6 +103,8 @@ export function validateSyncAgainstParagraphs(
       startTime: seg.startTime,
       endTime: seg.endTime,
     });
+    ids.add(seg.id);
+    previousEnd = seg.endTime;
   }
 
   if (paragraphs.length === 0) {

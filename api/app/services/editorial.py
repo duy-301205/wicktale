@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
@@ -17,12 +19,32 @@ def list_stories(session: Session, limit: int, offset: int) -> list[Story]:
     )
 
 
+def stories_with_audio(session: Session, story_ids: list[int]) -> set[int]:
+    return set(
+        session.scalars(
+            select(Chapter.story_id)
+            .where(Chapter.story_id.in_(story_ids), Chapter.audio_key.is_not(None))
+            .distinct()
+        )
+    )
+
+
 def get_story(session: Session, story_id: int, lock: bool = False) -> Story | None:
     return session.get(Story, story_id, with_for_update=lock)
 
 
+def touch_story(story: Story, actor_name: str) -> None:
+    story.updated_at = datetime.now(UTC)
+    story.updated_by = actor_name
+
+
 def save_story(
-    session: Session, payload: StoryWrite, story: Story | None = None
+    session: Session,
+    payload: StoryWrite,
+    actor_name: str,
+    story: Story | None = None,
+    *,
+    commit: bool = True,
 ) -> Story:
     if story is None:
         story = Story(**payload.model_dump())
@@ -33,28 +55,41 @@ def save_story(
         )
         for name, value in payload.model_dump(exclude=exclude).items():
             setattr(story, name, value)
-    session.commit()
+    touch_story(story, actor_name)
+    if commit:
+        session.commit()
     return story
 
 
-def save_chapter(session: Session, story_id: int, payload: ChapterWrite) -> Chapter:
+def save_chapter(
+    session: Session,
+    story: Story,
+    payload: ChapterWrite,
+    actor_name: str,
+    *,
+    commit: bool = True,
+) -> Chapter:
     chapter = session.scalar(
         select(Chapter).where(
-            Chapter.story_id == story_id, Chapter.number == payload.number
+            Chapter.story_id == story.id, Chapter.number == payload.number
         )
     )
     attributes = payload.model_dump()
     if chapter is None:
-        chapter = Chapter(story_id=story_id, **attributes)
+        chapter = Chapter(story_id=story.id, **attributes)
         session.add(chapter)
     else:
         for name, value in attributes.items():
             setattr(chapter, name, value)
-    session.commit()
+    touch_story(story, actor_name)
+    if commit:
+        session.commit()
     return chapter
 
 
-def set_publication(session: Session, story: Story, published: bool) -> None:
+def set_publication(
+    session: Session, story: Story, published: bool, actor_name: str
+) -> None:
     if published and not session.scalar(
         select(exists().where(Chapter.story_id == story.id))
     ):
@@ -62,6 +97,10 @@ def set_publication(session: Session, story: Story, published: bool) -> None:
 
     if published and story.published_at is None:
         story.published_at = session.execute(select(func.now())).scalar_one()
+        story.hidden_at = None
     elif not published:
+        if story.published_at is not None:
+            story.hidden_at = datetime.now(UTC)
         story.published_at = None
+    touch_story(story, actor_name)
     session.commit()

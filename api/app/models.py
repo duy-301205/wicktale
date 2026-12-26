@@ -58,6 +58,9 @@ class Story(Base):
     published_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), index=True
     )
+    hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_by: Mapped[str | None] = mapped_column(String(100))
 
 
 class Chapter(Base):

@@ -13,7 +13,8 @@ import {
   Music,
   Users,
 } from "lucide-react";
-import { SiteThemeSwitcher } from "@/features/layout";
+import { SiteThemeSwitcher, WicktaleLoader } from "@/features/layout";
+import { useAuthStore } from "@/features/auth";
 
 interface AdminShellProps {
   readonly children: ReactNode;
@@ -33,6 +34,27 @@ const LATER_MENU = [
 
 export function AdminShell({ children }: AdminShellProps) {
   const pathname = usePathname();
+  const { user, hasHydrated } = useAuthStore();
+  if (!hasHydrated)
+    return <WicktaleLoader label="Đang kiểm tra quyền quản trị…" />;
+  if (user?.role !== "admin") {
+    return (
+      <main className="mx-auto max-w-md space-y-4 p-6">
+        <h1 className="text-xl font-bold text-ink">Khu quản trị Wicktale</h1>
+        <p className="text-ink-secondary">
+          {user
+            ? "Tài khoản này chưa có quyền quản trị."
+            : "Đăng nhập bằng tài khoản quản trị để tiếp tục."}
+        </p>
+        <Link
+          className="inline-flex min-h-[var(--touch-min)] items-center text-sage underline"
+          href={user ? "/" : "/dang-nhap?next=%2Fadmin"}
+        >
+          {user ? "Về trang đọc" : "Đăng nhập"}
+        </Link>
+      </main>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-page text-ink lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">
@@ -85,7 +107,10 @@ export function AdminShell({ children }: AdminShellProps) {
                       : "text-ink-secondary hover:bg-page hover:text-ink"
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0 text-sage" aria-hidden="true" />
+                  <Icon
+                    className="h-4 w-4 shrink-0 text-sage"
+                    aria-hidden="true"
+                  />
                   <span>{item.label}</span>
                 </Link>
               );
