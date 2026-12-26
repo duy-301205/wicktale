@@ -1,9 +1,11 @@
 import { getAccessToken } from "@/features/auth";
 import type { RightsType } from "@/features/stories";
 import {
+  createEmptyChapter,
   createEmptyDraft,
   type AdminMood,
   type AdminStoryStatus,
+  type ChapterDraft,
   type StoryDraft,
 } from "../store/useAdminStore";
 import { coverUrlForKey, parseSegments } from "./adminMedia";
@@ -168,7 +170,7 @@ export async function loadStoryDraft(
   story: AdminStoryRecord,
 ): Promise<StoryDraft> {
   const page = object(
-    await adminRequest(`${STORIES_PATH}/${story.id}/chapters?limit=1`),
+    await adminRequest(`${STORIES_PATH}/${story.id}/chapters?limit=100`),
   );
   if (!Array.isArray(page.items))
     throw new Error("Danh sách chương không hợp lệ.");
@@ -189,19 +191,27 @@ export async function loadStoryDraft(
     coverNote: story.coverNote ?? "",
   };
   if (!page.items.length) return draft;
-  const chapter = object(page.items[0]);
-  const segments = parseSegments(chapter.segments);
+  const chapters: ChapterDraft[] = page.items.map((item) => {
+    const chapter = object(item);
+    const segments = parseSegments(chapter.segments);
+    return {
+      ...createEmptyChapter(numeric(chapter.number)),
+      title: text(chapter.title),
+      slug: text(chapter.slug),
+      number: numeric(chapter.number),
+      rawContent: segments.map((segment) => segment.text).join("\n\n"),
+      originalSegments: segments,
+      duration: numeric(chapter.duration_seconds),
+      voice: nullableText(chapter.voice),
+      audioKey: nullableText(chapter.audio_key),
+      syncKey: nullableText(chapter.sync_key),
+      isSyntheticVoice: chapter.is_synthetic_voice === true,
+      readOnly: !nullableText(chapter.audio_key),
+    };
+  });
   return {
     ...draft,
-    chapterTitle: text(chapter.title),
-    chapterSlug: text(chapter.slug),
-    chapterNumber: numeric(chapter.number),
-    rawContent: segments.map((segment) => segment.text).join("\n\n"),
-    originalSegments: segments,
-    duration: numeric(chapter.duration_seconds),
-    voice: nullableText(chapter.voice),
-    audioKey: nullableText(chapter.audio_key),
-    syncKey: nullableText(chapter.sync_key),
-    isSyntheticVoice: chapter.is_synthetic_voice === true,
+    activeChapterIndex: 0,
+    chapters,
   };
 }

@@ -344,7 +344,7 @@ export function StoryReaderView({
                     <Link
                       href={`/doc/${story.slug}/${item.slug}`}
                       aria-current={isCurrent ? "page" : undefined}
-                      className={`inline-flex min-h-[36px] items-center gap-2 rounded-pill px-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
+                      className={`inline-flex min-h-[36px] max-w-full items-center gap-2 rounded-pill px-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
                         isCurrent
                           ? "bg-sage-soft font-bold text-ink"
                           : "font-medium text-ink-muted hover:text-ink"
@@ -352,7 +352,7 @@ export function StoryReaderView({
                     >
                       <span
                         aria-hidden="true"
-                        className={`h-1.5 w-1.5 rounded-full ${
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                           isCurrent
                             ? "bg-lantern"
                             : isPassed
@@ -360,8 +360,10 @@ export function StoryReaderView({
                               : "bg-line-strong"
                         }`}
                       />
-                      <span className="whitespace-nowrap">
-                        Chương {item.number}
+                      <span className="truncate">
+                        {story.chapters.length === 1
+                          ? item.title
+                          : `Chương ${item.number}`}
                       </span>
                     </Link>
 

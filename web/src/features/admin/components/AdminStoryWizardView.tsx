@@ -16,13 +16,15 @@ import {
   ChevronRight,
   FileAudio,
   FileText,
+  Plus,
   RotateCcw,
+  Trash2,
   Upload,
   XCircle,
 } from "lucide-react";
 import { usePlayerStore } from "@/features/player";
 import type { RightsType } from "@/features/stories";
-import { type AdminMood, useAdminStore } from "../store/useAdminStore";
+import { type AdminMood, createEmptyChapter, useAdminStore } from "../store/useAdminStore";
 import { adminRequest, object, STORIES_PATH, text } from "../utils/adminApi";
 import { keepsExistingAudio, publishStory } from "../utils/publishStory";
 import {
@@ -37,28 +39,46 @@ const STEPS = [
   { id: 4 as const, label: "4. Xem trước & xuất bản" },
 ];
 
-const COVER_PRESETS = [
-  { label: "Hiên nhà mưa", url: "/covers/ngon-den-duoi-hien-mua.jpg" },
-  { label: "Toa tàu đêm", url: "/covers/chuyen-tau-cuoi-mua.jpg" },
-  { label: "Gác mái cũ", url: "/covers/can-gac-nha-cu.jpg" },
-] as const;
+const GENRE_OPTIONS: readonly {
+  readonly id: string;
+  readonly label: string;
+  readonly mood: AdminMood;
+}[] = [
+  { id: "doi-thuong", label: "Đời thường", mood: "folk" },
+  { id: "co-tich", label: "Cổ tích", mood: "folk" },
+  { id: "dan-gian", label: "Dân gian", mood: "folk" },
+  { id: "hien-thuc", label: "Hiện thực", mood: "noir" },
+  { id: "trinh-tham", label: "Trinh thám", mood: "noir" },
+  { id: "tam-ly", label: "Tâm lý", mood: "horror" },
+];
 
 export function AdminStoryWizardView() {
   const router = useRouter();
   const {
     draft,
     updateDraft,
+    setActiveChapter,
+    addChapter,
+    removeChapter,
+    updateActiveChapter,
     resetDraft,
-    audioFile,
+    chapterAudioFiles,
     coverFile,
-    setAudioFile,
+    setChapterAudioFile,
     setCoverFile,
   } = useAdminStore();
+
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [coverPreview, setCoverPreview] = useState("");
   const previewAudio = useRef<string | null>(null);
   const active = useRef(false);
+
+  const activeChapter =
+    draft.chapters[draft.activeChapterIndex] ??
+    draft.chapters[0] ??
+    createEmptyChapter(1);
+  const activeAudioFile = chapterAudioFiles[activeChapter.number] ?? null;
 
   useEffect(() => {
     active.current = true;
@@ -77,16 +97,44 @@ export function AdminStoryWizardView() {
   );
 
   const paragraphs = useMemo(
-    () => splitChapterParagraphs(draft.rawContent),
-    [draft.rawContent],
+    () => splitChapterParagraphs(activeChapter.rawContent),
+    [activeChapter.rawContent],
   );
 
   const syncCheck = useMemo(() => {
-    if (!draft.syncRawJson.trim()) {
+    if (!activeChapter.syncRawJson.trim()) {
       return null;
     }
-    return validateSyncAgainstParagraphs(draft.syncRawJson, paragraphs);
-  }, [draft.syncRawJson, paragraphs]);
+    return validateSyncAgainstParagraphs(activeChapter.syncRawJson, paragraphs);
+  }, [activeChapter.syncRawJson, paragraphs]);
+
+  const chapterChecks = useMemo(
+    () =>
+      draft.chapters.map((chapter) => {
+        const chParagraphs = splitChapterParagraphs(chapter.rawContent);
+        const chAudioFile = chapterAudioFiles[chapter.number] ?? null;
+        const chSyncValid = chapter.syncRawJson.trim()
+          ? validateSyncAgainstParagraphs(chapter.syncRawJson, chParagraphs)
+              .valid
+          : false;
+        const audioMatched =
+          !chapter.readOnly &&
+          (Boolean(chAudioFile && chSyncValid && !chapter.sampleSync) ||
+            (!chapter.audioFileName &&
+              keepsExistingAudio(chapter, chParagraphs)));
+        const audioReady =
+          audioMatched ||
+          chapter.readOnly ||
+          !(chapter.audioKey || chapter.audioFileName || chapter.syncRawJson);
+        return {
+          hasTitle: chapter.title.trim().length > 0,
+          hasContent: chParagraphs.length > 0,
+          audioMatched,
+          audioReady,
+        };
+      }),
+    [chapterAudioFiles, draft.chapters],
+  );
 
   const checklist = {
     hasTitle: draft.title.trim().length > 0,
@@ -95,11 +143,9 @@ export function AdminStoryWizardView() {
       : Boolean(draft.coverUrl.trim()),
     hasRights: Boolean(draft.rightsType),
     hasSource: draft.sourceNote.trim().length > 0,
-    hasContent: paragraphs.length > 0,
-    audioMatched:
-      !draft.readOnly &&
-      (Boolean(audioFile && syncCheck?.valid && !draft.sampleSync) ||
-        (!draft.audioFileName && keepsExistingAudio(draft, paragraphs))),
+    hasContent: chapterChecks.every((c) => c.hasContent && c.hasTitle),
+    audioMatched: chapterChecks.every((c) => c.audioMatched),
+    allAudioReady: chapterChecks.every((c) => c.audioReady),
   };
 
   // Truyện chưa có audio vẫn xuất bản được ở dạng chỉ đọc
@@ -110,19 +156,16 @@ export function AdminStoryWizardView() {
     checklist.hasSource &&
     checklist.hasContent &&
     draft.author.trim().length > 0 &&
-    draft.chapterTitle.trim().length > 0 &&
     (!coverFile || draft.coverNote.trim().length > 0) &&
-    (checklist.audioMatched ||
-      draft.readOnly ||
-      !(draft.audioKey || draft.audioFileName || draft.syncRawJson));
+    checklist.allAudioReady;
 
   const handleTxtUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) {
       return;
     }
-    const text = await file.text();
-    updateDraft({ rawContent: text });
+    const content = await file.text();
+    updateActiveChapter({ rawContent: content });
   };
 
   const handleAudioFile = (file: File | undefined) => {
@@ -134,8 +177,8 @@ export function AdminStoryWizardView() {
       return;
     }
     setError("");
-    setAudioFile(file);
-    updateDraft({ audioFileName: file.name, readOnly: false });
+    setChapterAudioFile(activeChapter.number, file);
+    updateActiveChapter({ audioFileName: file.name, readOnly: false });
   };
 
   const handleSyncFile = async (file: File | undefined) => {
@@ -143,7 +186,7 @@ export function AdminStoryWizardView() {
       return;
     }
     const raw = await file.text();
-    updateDraft({
+    updateActiveChapter({
       syncFileName: file.name,
       syncRawJson: raw,
       sampleSync: false,
@@ -166,17 +209,17 @@ export function AdminStoryWizardView() {
   const handleGenerateSampleSync = () => {
     const sample = {
       version: 1,
-      chapterId: "chapter-01",
+      chapterId: `chapter-${String(activeChapter.number).padStart(2, "0")}`,
       voice: "vi-VN-HoaiMyNeural",
       duration: paragraphs.length * 15,
-      segments: paragraphs.map((text, index) => ({
+      segments: paragraphs.map((paragraph, index) => ({
         id: `p${String(index + 1).padStart(3, "0")}`,
-        text,
+        text: paragraph,
         startTime: index * 15,
         endTime: (index + 1) * 15,
       })),
     };
-    updateDraft({
+    updateActiveChapter({
       syncFileName: "sync.json",
       syncRawJson: JSON.stringify(sample, null, 2),
       sampleSync: true,
@@ -194,14 +237,14 @@ export function AdminStoryWizardView() {
     setError("");
     try {
       let url: string;
-      if (audioFile) {
+      if (activeAudioFile) {
         if (previewAudio.current) URL.revokeObjectURL(previewAudio.current);
-        url = URL.createObjectURL(audioFile);
+        url = URL.createObjectURL(activeAudioFile);
         previewAudio.current = url;
-      } else if (draft.editingId && draft.audioKey) {
+      } else if (draft.editingId && activeChapter.audioKey) {
         const media = object(
           await adminRequest(
-            `${STORIES_PATH}/${draft.editingId}/chapters/${draft.chapterNumber}/media`,
+            `${STORIES_PATH}/${draft.editingId}/chapters/${activeChapter.number}/media`,
           ),
         );
         url = text(media.audio_url);
@@ -210,11 +253,11 @@ export function AdminStoryWizardView() {
       usePlayerStore.getState().selectTrack({
         storyId: "admin-preview",
         title: draft.title,
-        chapterTitle: draft.chapterTitle,
-        rightsLabel: "Nghe th?",
+        chapterTitle: activeChapter.title,
+        rightsLabel: "Nghe thử",
         durationLabel: "00:00",
         audioUrl: url,
-        isSyntheticVoice: draft.isSyntheticVoice,
+        isSyntheticVoice: activeChapter.isSyntheticVoice,
       });
     } catch (cause) {
       setError(
@@ -228,7 +271,7 @@ export function AdminStoryWizardView() {
     setPending(true);
     setError("");
     try {
-      await publishStory(draft, coverFile, audioFile, (patch) => {
+      await publishStory(draft, coverFile, chapterAudioFiles, (patch) => {
         if (useAdminStore.getState().draft === draft) updateDraft(patch);
       });
       if (active.current) {
@@ -244,6 +287,58 @@ export function AdminStoryWizardView() {
     }
   };
 
+  const renderChapterSwitcher = (allowAddAndRemove: boolean) => (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-page/70 p-2.5">
+      <div
+        role="tablist"
+        aria-label="Danh sách chương đang soạn"
+        className="flex flex-wrap items-center gap-1.5"
+      >
+        {draft.chapters.map((chapter, index) => {
+          const selected = index === draft.activeChapterIndex;
+          return (
+            <button
+              key={chapter.number}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setActiveChapter(index)}
+              className={`min-h-[38px] rounded-pill px-3.5 text-xs font-semibold transition-colors ${
+                selected
+                  ? "bg-sage-soft text-ink"
+                  : "bg-surface text-ink-secondary hover:text-ink"
+              }`}
+            >
+              Chương {chapter.number}
+            </button>
+          );
+        })}
+
+        {allowAddAndRemove && (
+          <button
+            type="button"
+            onClick={addChapter}
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-pill border border-dashed border-line-strong px-3 text-xs font-semibold text-sage transition-colors hover:bg-sage-soft/50 hover:text-ink"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Thêm chương</span>
+          </button>
+        )}
+      </div>
+
+      {allowAddAndRemove && draft.chapters.length > 1 && (
+        <button
+          type="button"
+          onClick={() => removeChapter(draft.activeChapterIndex)}
+          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-pill px-3 text-xs font-semibold text-ink-secondary transition-colors hover:bg-lantern-soft/40 hover:text-ink"
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Xóa chương {activeChapter.number}</span>
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -252,7 +347,8 @@ export function AdminStoryWizardView() {
             {draft.editingId ? "Chỉnh sửa truyện" : "Soạn và xuất bản truyện"}
           </h1>
           <p className="mt-1 text-xs text-ink-secondary">
-            Bản nháp được tự động lưu trên trình duyệt trong lúc soạn.
+            Bản nháp được tự động lưu trên trình duyệt trong lúc soạn (
+            {draft.chapters.length} chương).
           </p>
         </div>
 
@@ -273,15 +369,15 @@ export function AdminStoryWizardView() {
       {/* Thanh 4 bước */}
       <nav aria-label="Các bước xuất bản" className="grid gap-2 sm:grid-cols-4">
         {STEPS.map((item) => {
-          const active = draft.step === item.id;
+          const isCurrentStep = draft.step === item.id;
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => updateDraft({ step: item.id })}
-              aria-current={active ? "step" : undefined}
+              aria-current={isCurrentStep ? "step" : undefined}
               className={`min-h-[var(--touch-min)] rounded-md border px-3 text-left text-xs font-semibold transition-colors ${
-                active
+                isCurrentStep
                   ? "border-sage bg-sage-soft text-ink"
                   : "border-line bg-surface text-ink-secondary hover:border-line-strong hover:text-ink"
               }`}
@@ -341,28 +437,31 @@ export function AdminStoryWizardView() {
 
                 <div className="space-y-1.5">
                   <label
-                    htmlFor="draft-mood"
+                    htmlFor="draft-genre"
                     className="block text-xs font-semibold text-ink"
                   >
-                    Mood
+                    Thể loại
                   </label>
                   <select
-                    id="draft-mood"
-                    value={draft.mood}
-                    onChange={(e) =>
-                      updateDraft({ mood: e.target.value as AdminMood })
-                    }
+                    id="draft-genre"
+                    value={draft.genreId}
+                    onChange={(e) => {
+                      const nextGenreId = e.target.value;
+                      const matched = GENRE_OPTIONS.find(
+                        (item) => item.id === nextGenreId,
+                      );
+                      updateDraft({
+                        genreId: nextGenreId,
+                        ...(matched && { mood: matched.mood }),
+                      });
+                    }}
                     className="h-11 w-full rounded-pill border border-line bg-page px-4 text-sm text-ink focus:border-line-strong focus:outline-none"
                   >
-                    <option value="folk">Folk (Cổ tích &amp; Dân gian)</option>
-                    <option value="noir">
-                      Noir (Hiện thực &amp; Trinh thám)
-                    </option>
-                    <option value="horror">
-                      Horror (Kinh dị &amp; Tâm lý)
-                    </option>
-                    <option value="classic">Kinh điển</option>
-                    <option value="drama">Chính kịch</option>
+                    {GENRE_OPTIONS.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -405,35 +504,6 @@ export function AdminStoryWizardView() {
                 />
               </div>
 
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-ink">Ảnh bìa *</p>
-                <div className="flex flex-wrap items-center gap-3">
-                  {COVER_PRESETS.map((preset) => (
-                    <button
-                      key={preset.url}
-                      type="button"
-                      onClick={() => {
-                        setCoverFile(null);
-                        setCoverPreview("");
-                        updateDraft({
-                          coverUrl: preset.url,
-                          coverKey: null,
-                          coverFileName: undefined,
-                          coverNote:
-                            "Ảnh minh họa tạo riêng cho Wicktale Studio.",
-                        });
-                      }}
-                      className={`inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border px-3.5 text-xs font-semibold ${
-                        draft.coverUrl === preset.url
-                          ? "border-sage bg-sage-soft text-ink"
-                          : "border-line bg-page text-ink-secondary hover:text-ink"
-                      }`}
-                    >
-                      <span>{preset.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
               <label className="block space-y-1 text-sm font-medium text-ink">
                 <span>Tóm tắt</span>
                 <textarea
@@ -445,6 +515,7 @@ export function AdminStoryWizardView() {
                   }
                 />
               </label>
+
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-2 text-sm font-medium text-ink">
                   <label className="inline-flex cursor-pointer">
@@ -499,7 +570,7 @@ export function AdminStoryWizardView() {
                     className="h-3.5 w-3.5 text-sage"
                     aria-hidden="true"
                   />
-                  <span>Tải file .txt</span>
+                  <span>Tải file .txt cho chương {activeChapter.number}</span>
                   <input
                     type="file"
                     accept=".txt,text/plain"
@@ -509,19 +580,21 @@ export function AdminStoryWizardView() {
                 </label>
               </div>
 
+              {renderChapterSwitcher(true)}
+
               <div className="space-y-1.5">
                 <label
                   htmlFor="draft-chapter-title"
                   className="block text-xs font-semibold text-ink"
                 >
-                  Tiêu đề chương
+                  Tiêu đề chương {activeChapter.number} *
                 </label>
                 <input
                   id="draft-chapter-title"
                   type="text"
-                  value={draft.chapterTitle}
+                  value={activeChapter.title}
                   onChange={(e) =>
-                    updateDraft({ chapterTitle: e.target.value })
+                    updateActiveChapter({ title: e.target.value })
                   }
                   className="h-11 w-full rounded-pill border border-line bg-page px-4 text-sm text-ink focus:border-line-strong focus:outline-none"
                 />
@@ -537,8 +610,10 @@ export function AdminStoryWizardView() {
                 <textarea
                   id="draft-content"
                   rows={8}
-                  value={draft.rawContent}
-                  onChange={(e) => updateDraft({ rawContent: e.target.value })}
+                  value={activeChapter.rawContent}
+                  onChange={(e) =>
+                    updateActiveChapter({ rawContent: e.target.value })
+                  }
                   placeholder="Dán nội dung chương vào đây..."
                   className="w-full rounded-md border border-line bg-page p-4 text-sm leading-relaxed text-ink focus:border-line-strong focus:outline-none"
                 />
@@ -554,7 +629,7 @@ export function AdminStoryWizardView() {
                   </p>
                 ) : (
                   <ol className="max-h-56 space-y-2 overflow-y-auto pr-1">
-                    {paragraphs.map((text, index) => (
+                    {paragraphs.map((item, index) => (
                       <li
                         key={index}
                         className="rounded-md bg-page px-3.5 py-2.5 text-sm text-ink-secondary"
@@ -562,7 +637,7 @@ export function AdminStoryWizardView() {
                         <span className="mr-2 font-semibold text-sage">
                           #{index + 1}
                         </span>
-                        {text}
+                        {item}
                       </li>
                     ))}
                   </ol>
@@ -594,6 +669,8 @@ export function AdminStoryWizardView() {
                 )}
               </div>
 
+              {renderChapterSwitcher(false)}
+
               {/* Vùng kéo thả */}
               <div
                 onDragOver={(e) => e.preventDefault()}
@@ -602,7 +679,8 @@ export function AdminStoryWizardView() {
               >
                 <Upload className="h-6 w-6 text-sage" aria-hidden="true" />
                 <p className="text-sm font-semibold text-ink">
-                  Kéo thả file audio.mp3 và sync.json vào đây
+                  Kéo thả file audio.mp3 và sync.json cho Chương{" "}
+                  {activeChapter.number}
                 </p>
                 <div className="flex flex-wrap justify-center gap-3">
                   <label className="inline-flex min-h-[var(--touch-min)] cursor-pointer items-center gap-2 rounded-pill border border-line bg-surface px-4 text-xs font-semibold text-ink hover:bg-sage-soft">
@@ -610,7 +688,9 @@ export function AdminStoryWizardView() {
                       className="h-4 w-4 text-lantern"
                       aria-hidden="true"
                     />
-                    <span>{draft.audioFileName || "Chọn audio.mp3"}</span>
+                    <span>
+                      {activeChapter.audioFileName || "Chọn audio.mp3"}
+                    </span>
                     <input
                       type="file"
                       accept="audio/*,.mp3"
@@ -624,7 +704,9 @@ export function AdminStoryWizardView() {
                       className="h-4 w-4 text-sage"
                       aria-hidden="true"
                     />
-                    <span>{draft.syncFileName || "Chọn sync.json"}</span>
+                    <span>
+                      {activeChapter.syncFileName || "Chọn sync.json"}
+                    </span>
                     <input
                       type="file"
                       accept=".json,application/json"
@@ -658,35 +740,40 @@ export function AdminStoryWizardView() {
                   <span>{syncCheck.message}</span>
                 </div>
               )}
+
               <label className="flex min-h-[var(--touch-min)] items-center gap-2 text-sm text-ink">
                 <input
                   type="checkbox"
-                  checked={draft.readOnly}
+                  checked={activeChapter.readOnly}
                   onChange={(event) =>
-                    updateDraft({ readOnly: event.target.checked })
+                    updateActiveChapter({ readOnly: event.target.checked })
                   }
                 />
-                Xuất bản chương này ở dạng chỉ đọc
+                Xuất bản chương {activeChapter.number} ở dạng chỉ đọc
               </label>
-              {(draft.audioKey || audioFile) && (
+
+              {(activeChapter.audioKey || activeAudioFile) && (
                 <label className="flex min-h-[var(--touch-min)] items-center gap-2 text-sm text-ink">
                   <input
                     type="checkbox"
-                    checked={draft.isSyntheticVoice}
+                    checked={activeChapter.isSyntheticVoice}
                     onChange={(event) =>
-                      updateDraft({ isSyntheticVoice: event.target.checked })
+                      updateActiveChapter({
+                        isSyntheticVoice: event.target.checked,
+                      })
                     }
                   />
                   Giọng đọc tổng hợp
                 </label>
               )}
-              {draft.sampleSync && (
+
+              {activeChapter.sampleSync && (
                 <p className="text-xs text-ink-secondary">
                   Sync mẫu dùng để xem trước. Hãy tải sync.json thật để xuất bản
                   kèm audio.
                 </p>
               )}
-              {draft.audioFileName && !audioFile && (
+              {activeChapter.audioFileName && !activeAudioFile && (
                 <p className="text-xs text-ink-secondary">
                   Chọn lại file MP3 sau khi mở lại bản nháp.
                 </p>
@@ -699,6 +786,8 @@ export function AdminStoryWizardView() {
               <h2 className="text-lg font-bold text-ink">
                 Xem trước và xuất bản
               </h2>
+
+              {renderChapterSwitcher(false)}
 
               {/* Xem trước như người dùng */}
               <div className="grid gap-6 border-b border-line pb-6 sm:grid-cols-[9rem_minmax(0,1fr)]">
@@ -721,17 +810,18 @@ export function AdminStoryWizardView() {
                     {draft.title || "Chưa đặt tên truyện"}
                   </h3>
                   <p className="text-sm text-ink-secondary">
-                    {draft.author} · {draft.chapterTitle}
+                    {draft.author} · {activeChapter.title}
                   </p>
-                  {(audioFile || draft.audioKey) && !draft.readOnly && (
-                    <button
-                      type="button"
-                      onClick={handlePreview}
-                      className="min-h-[var(--touch-min)] rounded-pill border border-line px-4 text-sm text-sage"
-                    >
-                      Nghe thử audio
-                    </button>
-                  )}
+                  {(activeAudioFile || activeChapter.audioKey) &&
+                    !activeChapter.readOnly && (
+                      <button
+                        type="button"
+                        onClick={handlePreview}
+                        className="min-h-[var(--touch-min)] rounded-pill border border-line px-4 text-sm text-sage"
+                      >
+                        Nghe thử audio
+                      </button>
+                    )}
                   <div className="mt-3 max-h-40 space-y-2 overflow-y-auto rounded-md bg-page p-3 font-serif text-sm leading-relaxed text-ink">
                     {paragraphs.length > 0 ? (
                       paragraphs.map((p, i) => <p key={i}>{p}</p>)
@@ -757,13 +847,13 @@ export function AdminStoryWizardView() {
                     { ok: checklist.hasRights, label: "Loại quyền" },
                     {
                       ok: checklist.hasContent,
-                      label: `Nội dung chương (${paragraphs.length} đoạn)`,
+                      label: `Nội dung (${draft.chapters.length} chương)`,
                     },
                     {
                       ok: checklist.audioMatched,
                       label: checklist.audioMatched
-                        ? "Audio & sync.json khớp"
-                        : "Chưa có audio (xuất bản dạng chỉ đọc)",
+                        ? "Audio & sync.json khớp tất cả chương"
+                        : "Có chương chưa có audio (xuất bản chỉ đọc)",
                       optional: true,
                     },
                   ].map((item) => (

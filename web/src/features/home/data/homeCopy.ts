@@ -1,10 +1,9 @@
-import type { StoryMood } from "@/features/stories";
+import type { GenreId } from "@/features/stories";
 
-export interface MoodCategory {
-  readonly id: StoryMood;
+export interface GenreCategoryCard {
+  readonly id: GenreId;
   readonly title: string;
   readonly subtitle: string;
-  readonly badge: string;
 }
 
 export const HOME_COPY = {
@@ -21,30 +20,27 @@ export const HOME_COPY = {
   latestHeading: "Truyện mới xuất bản",
   discover: "Khám phá kho truyện",
   voiceNote: "Giọng đọc tổng hợp",
-  moodSectionTitle: "Khám phá theo tâm trạng",
-  moodSectionAction: "Tất cả thể loại",
+  genreSectionTitle: "Khám phá theo thể loại",
+  genreSectionAction: "Tất cả thể loại",
   rightsNoticeTitle: "Minh bạch nguồn & giọng đọc",
   rightsNoticeBody:
     "Mỗi tác phẩm trên Wicktale đều ghi rõ loại quyền và thông tin giọng đọc tổng hợp.",
 } as const;
 
-export const MOOD_CATEGORIES: readonly MoodCategory[] = [
+export const GENRE_CATEGORIES: readonly GenreCategoryCard[] = [
   {
-    id: "folk",
-    title: "Cổ tích & Dân gian",
-    subtitle: "Ấm áp, chậm rãi, gần gũi thiên nhiên",
-    badge: "Folk",
+    id: "doi-thuong",
+    title: "Đời thường",
+    subtitle: "Ấm áp, chậm rãi, gần gũi nhịp sống thường ngày",
   },
   {
-    id: "noir",
-    title: "Hiện thực & Trinh thám",
-    subtitle: "Trầm lắng, sâu sắc, giàu nhịp kể",
-    badge: "Noir",
+    id: "trinh-tham",
+    title: "Trinh thám",
+    subtitle: "Trầm lắng, sâu sắc, giàu chi tiết gợi mở",
   },
   {
-    id: "horror",
-    title: "Kinh dị & Tâm lý",
-    subtitle: "Hồi hộp vừa phải, tập trung không khí",
-    badge: "Horror",
+    id: "tam-ly",
+    title: "Tâm lý",
+    subtitle: "Khai thác chiều sâu cảm xúc và diễn biến nội tâm",
   },
 ];

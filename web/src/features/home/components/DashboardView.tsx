@@ -10,7 +10,7 @@ import {
   StoryCover,
   type MockStory,
 } from "@/features/stories";
-import { HOME_COPY, MOOD_CATEGORIES } from "../data/homeCopy";
+import { GENRE_CATEGORIES, HOME_COPY } from "../data/homeCopy";
 import { AmbientMixerCard } from "./AmbientMixerCard";
 import { MoodCategoriesSection } from "./MoodCategoriesSection";
 import { SleepTimerCard } from "./SleepTimerCard";
@@ -256,7 +256,7 @@ export function DashboardView({
               </p>
             )}
           </section>
-          <MoodCategoriesSection categories={MOOD_CATEGORIES} />
+          <MoodCategoriesSection categories={GENRE_CATEGORIES} />
         </div>
         <aside
           aria-label="Tiện ích đọc đêm"

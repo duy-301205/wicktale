@@ -14,14 +14,14 @@ import {
 export function DiscoverView() {
   const router = useRouter();
   const search = useSearchParams();
-  const requestedMood = search.get("mood");
-  const mood =
-    requestedMood === "folk" ||
-    requestedMood === "noir" ||
-    requestedMood === "horror"
-      ? requestedMood
-      : null;
-  const [selectedGenre, setSelectedGenre] = useState<GenreCategory>("all");
+  const requestedGenre = search.get("the-loai");
+  const initialGenre: GenreCategory = GENRE_FILTERS.some(
+    (item) => item.id === requestedGenre,
+  )
+    ? (requestedGenre as GenreCategory)
+    : "all";
+  const [selectedGenre, setSelectedGenre] =
+    useState<GenreCategory>(initialGenre);
   const [query, setQuery] = useState("");
   const [catalog, setCatalog] = useState<ReturnType<typeof getCatalogStories>>(
     [],
@@ -52,14 +52,14 @@ export function DiscoverView() {
         story.author.toLowerCase().includes(normalizedQuery) ||
         story.summary.toLowerCase().includes(normalizedQuery);
 
-      return matchGenre && matchQuery && (!mood || story.mood === mood);
+      return matchGenre && matchQuery;
     });
-  }, [catalog, mood, query, selectedGenre]);
+  }, [catalog, query, selectedGenre]);
 
   const handleResetFilters = () => {
     setSelectedGenre("all");
     setQuery("");
-    if (mood) router.replace("/kham-pha", { scroll: false });
+    if (requestedGenre) router.replace("/kham-pha", { scroll: false });
   };
 
   return (
@@ -124,7 +124,7 @@ export function DiscoverView() {
           <strong className="text-ink">{filteredStories.length}</strong> tác
           phẩm
         </span>
-        {(selectedGenre !== "all" || query || mood) && (
+        {(selectedGenre !== "all" || query) && (
           <button
             type="button"
             onClick={handleResetFilters}
