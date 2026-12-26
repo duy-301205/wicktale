@@ -13,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.database import get_engine
 from app.routers.account import router as account_router
 from app.routers.admin import router as admin_router
+from app.routers.admin_tools import router as admin_tools_router
 from app.routers.catalog import router as catalog_router
 from app.routers.comments import router as comments_router
 from app.routers.library import router as library_router
@@ -27,6 +28,7 @@ app.include_router(account_router)
 app.include_router(media_router)
 app.include_router(library_router)
 app.include_router(admin_router)
+app.include_router(admin_tools_router)
 app.include_router(comments_router)
 app.include_router(moderation_router)
 app.include_router(reading_stats_router)

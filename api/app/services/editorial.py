@@ -79,6 +79,15 @@ def save_chapter(
         chapter = Chapter(story_id=story.id, **attributes)
         session.add(chapter)
     else:
+        if (
+            chapter.audio_key != payload.audio_key
+            or chapter.sync_key != payload.sync_key
+        ):
+            chapter.audio_stale = False
+        elif chapter.audio_key and [row.get("text") for row in chapter.segments] != [
+            row["text"] for row in attributes["segments"]
+        ]:
+            chapter.audio_stale = True
         for name, value in attributes.items():
             setattr(chapter, name, value)
     touch_story(story, actor_name)

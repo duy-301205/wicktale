@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpen, ShieldCheck } from "lucide-react";
 import { getAccessToken, type AuthUser } from "@/features/auth";
 import {
   formatPlaybackTime,
@@ -164,9 +164,39 @@ export function DashboardView({
                 {HOME_COPY.readingLoading}
               </p>
             ) : entries.length === 0 ? (
-              <p className="text-sm text-ink-secondary">
-                {HOME_COPY.readingEmpty}
-              </p>
+              <div className="flex flex-col items-start justify-between gap-4 rounded-lg border border-line bg-surface p-6 shadow-[var(--shadow-soft)] sm:flex-row sm:items-center sm:p-7">
+                <div className="flex items-start gap-4">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line bg-sage-soft text-sage"
+                  >
+                    <BookOpen className="h-5 w-5" />
+                  </span>
+                  <div className="space-y-1">
+                    <p className="text-base font-bold text-ink">
+                      {HOME_COPY.readingEmpty}
+                    </p>
+                    <p className="text-sm text-ink-secondary">
+                      {featured?.[0]
+                        ? `Bắt đầu buổi tối với “${featured[0].title}” hoặc chọn một câu chuyện trong kho.`
+                        : "Chọn một câu chuyện trong kho để bắt đầu đọc và nghe."}
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href={
+                    featured?.[0]
+                      ? `/truyen/${featured[0].slug}`
+                      : "/kham-pha"
+                  }
+                  className="inline-flex min-h-[var(--touch-min)] shrink-0 items-center gap-2 rounded-pill bg-lantern px-5 text-xs font-bold text-on-accent shadow-xs transition-colors hover:bg-lantern-hover"
+                >
+                  <span>
+                    {featured?.[0] ? "Đọc truyện gợi ý" : HOME_COPY.discover}
+                  </span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
             ) : (
               <>
                 <ResumeCard entry={entries[0]} primary />

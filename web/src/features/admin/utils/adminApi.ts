@@ -56,6 +56,11 @@ export async function adminRequest(
   const data: unknown = await result.json();
   if (!result.ok) {
     const detail = object(data).detail;
+    if (result.status === 404 && detail === "Not Found") {
+      throw new Error(
+        "API quản trị chưa hỗ trợ thao tác này. Hãy tải lại trang rồi thử lại.",
+      );
+    }
     throw new Error(
       typeof detail === "string"
         ? detail

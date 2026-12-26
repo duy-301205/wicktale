@@ -446,25 +446,36 @@ export function AdminStoryWizardView() {
                 />
               </label>
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1 text-sm font-medium text-ink">
-                  <span>Tải ảnh bìa</span>
-                  <input
-                    type="file"
-                    accept="image/webp,image/png,image/jpeg"
-                    className="block w-full text-xs"
-                    onChange={(event) => handleCover(event.target.files?.[0])}
-                  />
-                  {coverFile && (
-                    <span className="block text-xs text-ink-secondary">
-                      {coverFile.name}
+                <div className="space-y-2 text-sm font-medium text-ink">
+                  <label className="inline-flex cursor-pointer">
+                    <input
+                      type="file"
+                      accept="image/webp,image/png,image/jpeg"
+                      className="peer sr-only"
+                      onChange={(event) => {
+                        handleCover(event.currentTarget.files?.[0]);
+                        event.currentTarget.value = "";
+                      }}
+                    />
+                    <span className="inline-flex min-h-[var(--touch-min)] items-center rounded-pill border border-line bg-sage-soft px-4 font-semibold hover:bg-lantern-soft peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sage">
+                      {coverFile ? "Đổi ảnh bìa" : "Chọn ảnh bìa"}
                     </span>
+                  </label>
+                  {coverFile && (
+                    <p
+                      role="status"
+                      className="break-all text-xs text-ink-secondary"
+                    >
+                      Đã chọn {coverFile.name}. Ảnh sẽ được tải lên khi xuất
+                      bản.
+                    </p>
                   )}
                   {draft.coverFileName && !coverFile && (
                     <span className="block text-xs text-ink-secondary">
                       Chọn lại ảnh bìa sau khi mở lại bản nháp.
                     </span>
                   )}
-                </label>
+                </div>
                 <label className="space-y-1 text-sm font-medium text-ink">
                   <span>Nguồn và giấy phép ảnh bìa</span>
                   <input

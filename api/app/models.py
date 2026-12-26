@@ -30,6 +30,17 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(100))
     bio: Mapped[str | None] = mapped_column(Text)
     role: Mapped[str] = mapped_column(String(10), server_default="member")
+    is_locked: Mapped[bool] = mapped_column(server_default=text("false"))
+
+
+class MoodAudio(Base):
+    __tablename__ = "mood_audio"
+
+    mood: Mapped[str] = mapped_column(String(20), primary_key=True)
+    title: Mapped[str] = mapped_column(String(160))
+    source: Mapped[str] = mapped_column(String(500))
+    license_note: Mapped[str] = mapped_column(String(500))
+    object_key: Mapped[str] = mapped_column(Text)
 
 
 class Story(Base):
@@ -85,6 +96,7 @@ class Chapter(Base):
     )
     audio_key: Mapped[str | None] = mapped_column(Text)
     sync_key: Mapped[str | None] = mapped_column(Text)
+    audio_stale: Mapped[bool] = mapped_column(server_default=text("false"))
 
 
 class Progress(Base):

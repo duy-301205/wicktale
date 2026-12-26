@@ -4,12 +4,14 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.database import get_engine, get_session
 from app.dependencies import authenticated_user
 from app.main import app
 from app.models import User
+from app.services import auth, storage
 from app.services.storage import r2_signer
 
 pytestmark = pytest.mark.skipif(
@@ -31,6 +33,67 @@ def session() -> Iterator[Session]:
             app.dependency_overrides.pop(get_session, None)
             app.dependency_overrides.pop(authenticated_user, None)
             transaction.rollback()
+
+
+def test_admin_tools(session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    admin = User(
+        id=uuid4(), email="tools-admin@example.com", name="Admin", role="admin"
+    )
+    member = User(id=uuid4(), email="tools-member@example.com", name="Reader")
+    session.execute(update(User).where(User.role == "admin").values(role="member"))
+    session.add_all([admin, member])
+    session.commit()
+    client = TestClient(app)
+    app.dependency_overrides[authenticated_user] = lambda: member
+    assert client.get("/v1/admin/overview").status_code == 403
+    assert client.get("/v1/admin/users").status_code == 403
+    assert client.get("/v1/admin/mood-audio").status_code == 403
+
+    app.dependency_overrides[authenticated_user] = lambda: admin
+    overview = client.get("/v1/admin/overview")
+    assert overview.status_code == 200
+    assert overview.json()["chapters"] >= overview.json()["missing_audio"]
+    users = client.get("/v1/admin/users", params={"q": member.email, "limit": 1})
+    assert [user["id"] for user in users.json()["items"]] == [str(member.id)]
+    response = client.patch(
+        f"/v1/admin/users/{admin.id}", json={"role": "member", "is_locked": False}
+    )
+    assert response.status_code == 409
+    response = client.patch(
+        f"/v1/admin/users/{member.id}", json={"role": "admin", "is_locked": True}
+    )
+    assert response.status_code == 200
+    assert response.json()["is_locked"] is True
+
+    payload = {
+        "sha256": "a" * 64,
+        "title": "Gió",
+        "source": "Tự thu",
+        "license_note": "CC0",
+    }
+    path = "/v1/admin/mood-audio/folk"
+
+    def missing(_key: str) -> None:
+        raise storage.ObjectMissing
+
+    monkeypatch.setattr(storage, "check_mood_audio", missing)
+    assert client.put(path, json=payload).status_code == 422
+    monkeypatch.setattr(storage, "check_mood_audio", lambda _key: None)
+    response = client.put(path, json=payload)
+    assert response.status_code == 200
+    assert response.json()["license_note"] == "CC0"
+    assert any(
+        row["title"] == "Gió" for row in client.get("/v1/admin/mood-audio").json()
+    )
+
+    app.dependency_overrides.pop(authenticated_user)
+    monkeypatch.setenv("SUPABASE_URL", "https://example.com")
+    identity = auth.Identity(sub=member.id, email=member.email, role="authenticated")
+    monkeypatch.setattr("app.dependencies.verify_token", lambda *_: identity)
+    assert (
+        client.get("/v1/me", headers={"Authorization": "Bearer test-token"}).status_code
+        == 403
+    )
 
 
 def test_reading_workflow(session: Session, monkeypatch: pytest.MonkeyPatch) -> None:

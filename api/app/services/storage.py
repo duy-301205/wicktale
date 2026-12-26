@@ -21,7 +21,13 @@ class StorageUnavailable(Exception):
     pass
 
 
+class ObjectMissing(Exception):
+    pass
+
+
 class S3Signer(Protocol):
+    def head_object(self, *, Bucket: str, Key: str) -> dict[str, object]: ...
+
     def generate_presigned_url(
         self, ClientMethod: str, *, Params: dict[str, str], ExpiresIn: int
     ) -> str: ...
@@ -93,6 +99,33 @@ def upload_url(
 
 def cover_upload_url(story_id: int, sha256: str) -> MediaUpload:
     return sign_upload(f"stories/{story_id}/{sha256}/cover.webp", "image/webp", "cover")
+
+
+def mood_audio_key(mood: str, sha256: str) -> str:
+    return f"ambient/{mood}/{sha256}/audio.mp3"
+
+
+def check_mood_audio(key: str) -> None:
+    try:
+        client, bucket = r2_signer("write")
+        metadata = client.head_object(Bucket=bucket, Key=key)
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") in {
+            "404",
+            "NoSuchKey",
+            "NotFound",
+        }:
+            raise ObjectMissing from exc
+        raise StorageUnavailable from exc
+    except BotoCoreError as exc:
+        raise StorageUnavailable from exc
+    size = metadata.get("ContentLength")
+    if (
+        metadata.get("ContentType") != "audio/mpeg"
+        or not isinstance(size, int)
+        or not 0 < size <= 25 * 1024 * 1024
+    ):
+        raise ObjectMissing
 
 
 def sign_upload(

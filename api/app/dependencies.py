@@ -31,7 +31,10 @@ def authenticated_user(credentials: Bearer, session: Database) -> User:
         raise HTTPException(
             401, "Phiên đăng nhập không hợp lệ.", headers=challenge
         ) from exc
-    return ensure_user(session, identity)
+    user = ensure_user(session, identity)
+    if user.is_locked:
+        raise HTTPException(403, "Tài khoản đã bị khóa.")
+    return user
 
 
 Member = Annotated[User, Depends(authenticated_user)]

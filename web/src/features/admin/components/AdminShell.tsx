@@ -26,7 +26,7 @@ const PRIMARY_MENU = [
   { label: "Bình luận", href: "/admin/binh-luan", icon: MessageSquare },
 ] as const;
 
-const LATER_MENU = [
+const MANAGEMENT_MENU = [
   { label: "Tổng quan", href: "/admin/tong-quan", icon: BarChart3 },
   { label: "Tài khoản", href: "/admin/tai-khoan", icon: Users },
   { label: "Âm thanh & mood", href: "/admin/am-thanh-mood", icon: Music },
@@ -117,13 +117,12 @@ export function AdminShell({ children }: AdminShellProps) {
             })}
           </nav>
 
-          {/* Nhóm giai đoạn sau */}
           <div className="space-y-1.5 border-t border-line pt-4">
             <p className="px-3.5 text-xs font-semibold text-ink-muted">
-              Mở rộng sau
+              Vận hành
             </p>
-            <nav aria-label="Điều hướng mở rộng" className="space-y-1">
-              {LATER_MENU.map((item) => {
+            <nav aria-label="Điều hướng vận hành" className="space-y-1">
+              {MANAGEMENT_MENU.map((item) => {
                 const Icon = item.icon;
                 const active = pathname.startsWith(item.href);
 
