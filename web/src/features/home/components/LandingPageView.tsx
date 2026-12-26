@@ -56,7 +56,7 @@ export function LandingPageView() {
             </div>
             <Link
               href="/dang-ky"
-              className="mt-4 flex min-h-[var(--touch-min)] w-full items-center justify-center rounded-pill bg-gradient-to-r from-lantern-soft to-lantern text-xs font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95"
+              className="mt-4 flex min-h-[var(--touch-min)] w-full items-center justify-center rounded-pill bg-lantern text-xs font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95"
             >
               {LANDING_COPY.memberCardCta}
             </Link>

@@ -17,7 +17,11 @@ import {
   User,
 } from "lucide-react";
 import { type AuthUser, useAuthStore } from "@/features/auth";
-import { WicktaleLoader } from "@/features/layout";
+import {
+  SITE_THEME_OPTIONS,
+  WicktaleLoader,
+  useThemeStore,
+} from "@/features/layout";
 import { type ListeningMode, usePlayerStore } from "@/features/player";
 
 type FontSizeOption = "small" | "medium" | "large";
@@ -125,7 +129,7 @@ function ProfileEditForm({ user, onSave }: ProfileFormProps) {
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <button
           type="submit"
-          className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-gradient-to-r from-lantern-soft to-lantern px-5 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+          className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-lantern px-5 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
         >
           <Save className="h-4 w-4" aria-hidden="true" />
           <span>Lưu thay đổi</span>
@@ -149,6 +153,7 @@ export function ProfileView() {
   const router = useRouter();
   const { user, hasHydrated, updateProfile, logout } = useAuthStore();
   const { mode, setMode } = usePlayerStore();
+  const { siteTheme, setSiteTheme } = useThemeStore();
   const [fontSize, setFontSize] = useState<FontSizeOption>("medium");
 
   if (!hasHydrated) {
@@ -170,7 +175,7 @@ export function ProfileView() {
         </p>
         <Link
           href="/dang-nhap"
-          className="mt-6 inline-flex min-h-[var(--touch-min)] items-center justify-center rounded-pill bg-gradient-to-r from-lantern-soft to-lantern px-6 text-sm font-bold text-on-accent"
+          className="mt-6 inline-flex min-h-[var(--touch-min)] items-center justify-center rounded-pill bg-lantern px-6 text-sm font-bold text-on-accent"
         >
           Đến trang đăng nhập
         </Link>
@@ -339,6 +344,36 @@ export function ProfileView() {
                         }`}
                       >
                         {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2 border-t border-line pt-4">
+                <p className="text-xs font-semibold text-ink-secondary">
+                  Màu nền toàn trang web
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {SITE_THEME_OPTIONS.map((option) => {
+                    const active = siteTheme === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setSiteTheme(option.id)}
+                        aria-pressed={active}
+                        className={`inline-flex min-h-[38px] items-center gap-2 rounded-pill border px-3.5 text-xs font-semibold transition-colors ${
+                          active
+                            ? "border-sage bg-sage-soft text-ink"
+                            : "border-line bg-page text-ink-secondary hover:text-ink"
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`h-3.5 w-3.5 rounded-full border ${option.swatchClass}`}
+                        />
+                        <span>{option.label}</span>
                       </button>
                     );
                   })}

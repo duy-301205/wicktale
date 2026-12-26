@@ -24,6 +24,8 @@ export interface CatalogStory {
   readonly durationLabel: string;
   readonly summary: string;
   readonly coverUrl: string;
+  readonly viewsCount: number;
+  readonly commentsCount: number;
   readonly isSyntheticVoice: boolean;
 }
 
@@ -40,6 +42,8 @@ export function getCatalogStories(): readonly CatalogStory[] {
     durationLabel: story.totalDurationLabel,
     summary: story.summary,
     coverUrl: story.coverUrl,
+    viewsCount: story.viewsCount,
+    commentsCount: story.commentsCount,
     isSyntheticVoice: story.chapters.some(
       (chapter) => chapter.isSyntheticVoice
     ),

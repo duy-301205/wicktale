@@ -16,7 +16,7 @@ export function HeroShowcase({ story }: HeroShowcaseProps) {
   return (
     <section
       aria-label="Giới thiệu tác phẩm nổi bật"
-      className="relative overflow-hidden rounded-lg border border-line bg-gradient-to-br from-surface via-subtle/55 to-sage-soft/80 p-5 shadow-[var(--shadow-soft)] sm:p-7"
+      className="relative overflow-hidden rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)] sm:p-7"
     >
       <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
         {/* Bìa minh họa phong cách màu nước Ghibli */}
@@ -81,7 +81,7 @@ export function HeroShowcase({ story }: HeroShowcaseProps) {
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <Link
               href="/dang-nhap"
-              className="inline-flex min-h-[var(--touch-min)] items-center justify-center gap-2 rounded-pill bg-gradient-to-r from-lantern-soft to-lantern px-6 text-sm font-bold text-on-accent shadow-[var(--shadow-soft)] transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+              className="inline-flex min-h-[var(--touch-min)] items-center justify-center gap-2 rounded-pill bg-lantern px-6 text-sm font-bold text-on-accent shadow-[var(--shadow-soft)] transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
             >
               <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{LANDING_COPY.heroPrimaryCta}</span>

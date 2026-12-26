@@ -57,7 +57,7 @@ export function LibraryView() {
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             href="/dang-nhap"
-            className="inline-flex min-h-[var(--touch-min)] items-center justify-center rounded-pill bg-gradient-to-r from-lantern-soft to-lantern px-6 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95"
+            className="inline-flex min-h-[var(--touch-min)] items-center justify-center rounded-pill bg-lantern px-6 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95"
           >
             Đăng nhập ngay
           </Link>
@@ -166,14 +166,14 @@ export function LibraryView() {
           </p>
           <Link
             href="/kham-pha"
-            className="mt-5 inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-gradient-to-r from-lantern-soft to-lantern px-6 text-sm font-bold text-on-accent"
+            className="mt-5 inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-lantern px-6 text-sm font-bold text-on-accent"
           >
             <Compass className="h-4 w-4" aria-hidden="true" />
             <span>Khám phá kho truyện</span>
           </Link>
         </section>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {visibleStories.map((story) => {
             const isCurrent = currentTrack?.storyId === story.id;
             const isCurrentPlaying = isCurrent && isPlaying;
@@ -233,7 +233,7 @@ export function LibraryView() {
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-pill bg-subtle">
                       <div
-                        className="h-full rounded-pill bg-gradient-to-r from-sage to-lantern"
+                        className="h-full rounded-pill bg-sage-track"
                         style={{ width: `${story.progressPercent}%` }}
                       />
                     </div>
@@ -243,7 +243,7 @@ export function LibraryView() {
                     <button
                       type="button"
                       onClick={() => handlePlayStory(story)}
-                      className="inline-flex min-h-[var(--touch-min)] flex-1 items-center justify-center gap-2 rounded-pill bg-gradient-to-r from-lantern-soft to-lantern px-4 text-xs font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+                      className="inline-flex min-h-[var(--touch-min)] flex-1 items-center justify-center gap-2 rounded-pill bg-lantern px-4 text-xs font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
                     >
                       {isCurrentPlaying ? (
                         <Pause className="h-3.5 w-3.5" aria-hidden="true" />

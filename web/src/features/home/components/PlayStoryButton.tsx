@@ -56,7 +56,7 @@ export function PlayStoryButton({
     <button
       type="button"
       onClick={handleClick}
-      className="inline-flex min-h-[var(--touch-min)] items-center justify-center gap-2.5 rounded-pill bg-gradient-to-r from-lantern-soft to-lantern px-6 text-sm font-bold text-on-accent shadow-[var(--shadow-soft)] transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+      className="inline-flex min-h-[var(--touch-min)] items-center justify-center gap-2.5 rounded-pill bg-lantern px-6 text-sm font-bold text-on-accent shadow-[var(--shadow-soft)] transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
     >
       {isCurrentlyPlaying ? (
         <Pause className="h-4 w-4 shrink-0" aria-hidden="true" />

@@ -67,7 +67,7 @@ export function AmbientView() {
             aria-pressed={isEnabled}
             className={`inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill px-5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
               isEnabled
-                ? "bg-gradient-to-r from-lantern-soft to-lantern text-on-accent shadow-xs"
+                ? "bg-lantern text-on-accent shadow-xs"
                 : "border border-line bg-surface text-ink hover:border-line-strong hover:bg-sage-soft"
             }`}
           >

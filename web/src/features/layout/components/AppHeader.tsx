@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArrowLeft, Lamp, Menu, Search, X } from "lucide-react";
 import { UserMenu, useAuthStore } from "@/features/auth";
 import { MAIN_NAV_ITEMS, SITE_COPY } from "../constants/navigation";
+import { SiteThemeSwitcher } from "./SiteThemeSwitcher";
 
 const AUTH_ROUTES = ["/dang-nhap", "/dang-ky"] as const;
 
@@ -39,13 +40,16 @@ export function AppHeader() {
             </span>
           </Link>
 
-          <Link
-            href="/"
-            className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
-          >
-            <ArrowLeft className="h-4 w-4 text-sage" aria-hidden="true" />
-            <span>Về trang chủ</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <SiteThemeSwitcher />
+            <Link
+              href="/"
+              className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+            >
+              <ArrowLeft className="h-4 w-4 text-sage" aria-hidden="true" />
+              <span>Về trang chủ</span>
+            </Link>
+          </div>
         </div>
       </header>
     );
@@ -122,6 +126,8 @@ export function AppHeader() {
             />
           </form>
 
+          <SiteThemeSwitcher />
+
           {hasHydrated && user ? (
             <UserMenu user={user} />
           ) : (
@@ -135,7 +141,7 @@ export function AppHeader() {
 
               <Link
                 href="/dang-ky"
-                className="hidden min-h-[var(--touch-min)] items-center rounded-pill bg-gradient-to-r from-lantern-soft to-lantern px-4 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern sm:inline-flex"
+                className="hidden min-h-[var(--touch-min)] items-center rounded-pill bg-lantern px-4 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern sm:inline-flex"
               >
                 {SITE_COPY.registerLabel}
               </Link>
@@ -220,7 +226,7 @@ export function AppHeader() {
               <Link
                 href="/dang-ky"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-[var(--touch-min)] items-center justify-center rounded-pill bg-gradient-to-r from-lantern-soft to-lantern text-sm font-bold text-on-accent"
+                className="flex min-h-[var(--touch-min)] items-center justify-center rounded-pill bg-lantern text-sm font-bold text-on-accent"
               >
                 {SITE_COPY.registerLabel}
               </Link>

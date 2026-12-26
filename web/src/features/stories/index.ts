@@ -1,4 +1,5 @@
 export { StoryDetailView } from "./components/StoryDetailView";
+export { StoryReaderView } from "./components/StoryReaderView";
 export { MOCK_STORIES } from "./data/mockStories";
 export type {
   GenreId,

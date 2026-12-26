@@ -71,7 +71,7 @@ export function LoginForm() {
 
         <button
           type="submit"
-          className="mt-2 flex min-h-[var(--touch-min)] w-full items-center justify-center rounded-pill bg-gradient-to-r from-lantern-soft to-lantern text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+          className="mt-2 flex min-h-[var(--touch-min)] w-full items-center justify-center rounded-pill bg-lantern text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
         >
           Đăng nhập
         </button>

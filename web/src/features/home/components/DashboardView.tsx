@@ -42,7 +42,7 @@ export function DashboardView({ user }: DashboardViewProps) {
           {/* Hero tiếp tục nghe & đọc */}
           <section
             aria-label="Truyện đang nghe dở"
-            className="relative overflow-hidden rounded-lg border border-line bg-gradient-to-br from-surface via-subtle/55 to-sage-soft/80 p-5 shadow-[var(--shadow-soft)] sm:p-7"
+            className="relative overflow-hidden rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)] sm:p-7"
           >
             <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
               <div className="relative h-60 w-44 shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft shadow-[var(--shadow-soft)]">
@@ -81,9 +81,9 @@ export function DashboardView({ user }: DashboardViewProps) {
                 </div>
 
                 <div className="flex items-center gap-3 pt-1">
-                  <div className="relative h-2 flex-1 overflow-hidden rounded-pill bg-surface/90">
+                  <div className="relative h-2 flex-1 overflow-hidden rounded-pill bg-subtle">
                     <div
-                      className="h-full rounded-pill bg-gradient-to-r from-sage to-lantern"
+                      className="h-full rounded-pill bg-sage-track"
                       style={{ width: `${HERO_STORY.progressPercent}%` }}
                     />
                   </div>

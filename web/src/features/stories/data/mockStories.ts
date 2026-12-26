@@ -16,6 +16,24 @@ export const MOCK_STORIES: readonly MockStory[] = [
       "Một đêm mưa đầu hạ ở xóm nhỏ ven đồi, nơi ánh đèn dầu cũ vẫn sáng chờ người đi xa trở về bên hiên nhà lợp ngói.",
     coverUrl: "/covers/ngon-den-duoi-hien-mua.jpg",
     coverNote: "Ảnh bìa minh họa tạo riêng cho Wicktale Studio",
+    viewsCount: 1425,
+    commentsCount: 2,
+    comments: [
+      {
+        id: "c-ngon-den-1",
+        authorName: "Lan Anh",
+        createdAtLabel: "2 giờ trước",
+        content:
+          "Không khí mưa đầu hạ và ánh đèn dầu đọc vào buổi tối rất dịu, nghe giọng đọc cũng rất êm.",
+      },
+      {
+        id: "c-ngon-den-2",
+        authorName: "Hoàng Minh",
+        createdAtLabel: "Hôm qua",
+        content:
+          "Nhịp truyện chậm rãi vừa phải, hợp bật thêm tiếng mưa rơi ở bộ trộn nền.",
+      },
+    ],
     totalDurationLabel: "04:15",
     chapters: [
       {
@@ -143,6 +161,23 @@ export const MOCK_STORIES: readonly MockStory[] = [
       "Chiếc đồng hồ bỏ quên trên toa tàu đêm dẫn nhân vật chính quay lại một sân ga cũ chìm trong sương mù cuối thu.",
     coverUrl: "/covers/chuyen-tau-cuoi-mua.jpg",
     coverNote: "Ảnh bìa minh họa tạo riêng cho Wicktale Studio",
+    viewsCount: 980,
+    commentsCount: 2,
+    comments: [
+      {
+        id: "c-chuyen-tau-1",
+        authorName: "Quốc Bảo",
+        createdAtLabel: "5 giờ trước",
+        content:
+          "Bối cảnh toa tàu đêm trong sương rất cuốn, chờ xem các chương tiếp theo.",
+      },
+      {
+        id: "c-chuyen-tau-2",
+        authorName: "Thảo Vy",
+        createdAtLabel: "2 ngày trước",
+        content: "Chi tiết chiếc đồng hồ quả quýt mở đầu câu chuyện rất khéo.",
+      },
+    ],
     totalDurationLabel: "03:45",
     chapters: [
       {
@@ -264,6 +299,17 @@ export const MOCK_STORIES: readonly MockStory[] = [
       "Những âm thanh lặp lại đúng nửa đêm sau cơn mưa rào và chiếc chìa khóa đồng dẫn lên căn gác mái đóng kín.",
     coverUrl: "/covers/can-gac-nha-cu.jpg",
     coverNote: "Ảnh bìa minh họa tạo riêng cho Wicktale Studio",
+    viewsCount: 742,
+    commentsCount: 1,
+    comments: [
+      {
+        id: "c-gac-mai-1",
+        authorName: "Gia Huy",
+        createdAtLabel: "1 ngày trước",
+        content:
+          "Cái kết giải thích tiếng bước chân rất bất ngờ nhưng vẫn giữ được nét văn học.",
+      },
+    ],
     totalDurationLabel: "02:30",
     chapters: [
       {

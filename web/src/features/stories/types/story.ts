@@ -29,6 +29,13 @@ export interface StoryChapter {
   readonly segments: readonly SyncSegment[];
 }
 
+export interface StoryComment {
+  readonly id: string;
+  readonly authorName: string;
+  readonly createdAtLabel: string;
+  readonly content: string;
+}
+
 export interface MockStory {
   readonly id: string;
   readonly slug: string;
@@ -44,6 +51,9 @@ export interface MockStory {
   readonly summary: string;
   readonly coverUrl: string;
   readonly coverNote: string;
+  readonly viewsCount: number;
+  readonly commentsCount: number;
+  readonly comments: readonly StoryComment[];
   readonly totalDurationLabel: string;
   readonly chapters: readonly StoryChapter[];
 }

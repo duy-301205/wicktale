@@ -6,8 +6,10 @@ import {
   ArrowLeft,
   BookOpen,
   Clock,
+  Eye,
   Headphones,
   Lock,
+  MessageSquare,
   Pause,
   Play,
   ShieldCheck,
@@ -15,6 +17,7 @@ import {
 import { useAuthStore } from "@/features/auth";
 import { usePlayerStore } from "@/features/player";
 import type { MockStory, StoryChapter } from "../types/story";
+import { StoryCommentsSection } from "./StoryCommentsSection";
 
 interface StoryDetailViewProps {
   readonly story: MockStory;
@@ -60,7 +63,7 @@ export function StoryDetailView({ story }: StoryDetailViewProps) {
       </div>
 
       {/* Khối thông tin chi tiết truyện */}
-      <section className="rounded-lg border border-line bg-gradient-to-br from-surface via-subtle/45 to-sage-soft/65 p-6 shadow-[var(--shadow-soft)] sm:p-8">
+      <section className="rounded-lg border border-line bg-surface p-6 shadow-[var(--shadow-soft)] sm:p-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
           {/* Ảnh bìa lớn */}
           <div className="relative mx-auto h-72 w-52 shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft shadow-[var(--shadow-float)] sm:mx-0">
@@ -80,7 +83,7 @@ export function StoryDetailView({ story }: StoryDetailViewProps) {
               <span className="rounded-pill bg-sage-soft px-3 py-1 text-xs font-semibold text-ink">
                 {story.genreLabel}
               </span>
-              <span className="rounded-pill border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-secondary">
+              <span className="rounded-pill border border-line bg-page px-3 py-1 text-xs font-medium text-ink-secondary">
                 {story.rightsLabel}
               </span>
               <span className="rounded-pill bg-lantern-soft/65 px-3 py-1 text-xs font-medium text-ink">
@@ -106,6 +109,17 @@ export function StoryDetailView({ story }: StoryDetailViewProps) {
                 <Clock className="h-4 w-4 text-sage" aria-hidden="true" />
                 <span>Tổng thời lượng {story.totalDurationLabel}</span>
               </span>
+              <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+                <Eye className="h-4 w-4 text-sage" aria-hidden="true" />
+                <span>{story.viewsCount} lượt xem</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+                <MessageSquare
+                  className="h-4 w-4 text-sage"
+                  aria-hidden="true"
+                />
+                <span>{story.comments.length} bình luận</span>
+              </span>
             </div>
 
             <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
@@ -115,18 +129,30 @@ export function StoryDetailView({ story }: StoryDetailViewProps) {
             {/* Nút hành động chính */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
               {isLoggedIn && firstChapter ? (
-                <button
-                  type="button"
-                  onClick={() => handlePlayChapter(firstChapter)}
-                  className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-gradient-to-r from-lantern-soft to-lantern px-6 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
-                >
-                  <Headphones className="h-4 w-4" aria-hidden="true" />
-                  <span>Nghe &amp; đọc từ chương 1</span>
-                </button>
+                <>
+                  <Link
+                    href={`/doc/${story.slug}/${firstChapter.slug}`}
+                    className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-lantern px-6 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+                  >
+                    <BookOpen className="h-4 w-4" aria-hidden="true" />
+                    <span>Đọc từ chương 1</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => handlePlayChapter(firstChapter)}
+                    className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-page px-5 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+                  >
+                    <Headphones
+                      className="h-4 w-4 text-sage"
+                      aria-hidden="true"
+                    />
+                    <span>Nghe audio</span>
+                  </button>
+                </>
               ) : (
                 <Link
                   href="/dang-nhap"
-                  className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-gradient-to-r from-lantern-soft to-lantern px-6 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95"
+                  className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-lantern px-6 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95"
                 >
                   <Lock className="h-4 w-4" aria-hidden="true" />
                   <span>Đăng nhập để đọc &amp; nghe</span>
@@ -137,82 +163,99 @@ export function StoryDetailView({ story }: StoryDetailViewProps) {
         </div>
       </section>
 
-      {/* Bố cục 2 cột: Danh sách chương + Nguồn & Bản quyền */}
+      {/* Bố cục 2 cột: Danh sách chương + Bình luận | Nguồn & Bản quyền */}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        {/* Danh sách chương */}
-        <section
-          aria-labelledby="chapters-heading"
-          className="rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)] sm:p-6"
-        >
-          <h2
-            id="chapters-heading"
-            className="text-lg font-bold tracking-tight text-ink"
+        <div className="space-y-6">
+          {/* Danh sách chương */}
+          <section
+            aria-labelledby="chapters-heading"
+            className="rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)] sm:p-6"
           >
-            Danh sách chương ({story.chapters.length})
-          </h2>
+            <h2
+              id="chapters-heading"
+              className="text-lg font-bold tracking-tight text-ink"
+            >
+              Danh sách chương ({story.chapters.length})
+            </h2>
 
-          <ul className="mt-4 divide-y divide-line">
-            {story.chapters.map((chapter) => {
-              const isCurrent =
-                currentTrack?.storyId === story.id &&
-                currentTrack?.chapterTitle === chapter.title;
-              const isCurrentPlaying = isCurrent && isPlaying;
+            <ul className="mt-4 divide-y divide-line">
+              {story.chapters.map((chapter) => {
+                const isCurrent =
+                  currentTrack?.storyId === story.id &&
+                  currentTrack?.chapterTitle === chapter.title;
+                const isCurrentPlaying = isCurrent && isPlaying;
 
-              return (
-                <li
-                  key={chapter.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-1 last:pb-1"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-ink">
-                      {chapter.title}
-                    </p>
-                    <p className="mt-0.5 text-xs text-ink-secondary">
-                      Thời lượng:{" "}
-                      <span className="font-mono tabular-nums">
-                        {chapter.durationLabel}
-                      </span>{" "}
-                      • Giọng {chapter.voice}
-                    </p>
-                  </div>
+                return (
+                  <li
+                    key={chapter.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-1 last:pb-1"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-ink">
+                        {chapter.title}
+                      </p>
+                      <p className="mt-0.5 text-xs text-ink-secondary">
+                        Thời lượng:{" "}
+                        <span className="font-mono tabular-nums">
+                          {chapter.durationLabel}
+                        </span>{" "}
+                        • Giọng {chapter.voice}
+                      </p>
+                    </div>
 
-                  {isLoggedIn ? (
-                    <button
-                      type="button"
-                      onClick={() => handlePlayChapter(chapter)}
-                      className={`inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border px-4 text-xs font-semibold transition-colors ${
-                        isCurrentPlaying
-                          ? "border-lantern bg-lantern-soft/75 text-ink"
-                          : "border-line bg-page text-ink hover:border-line-strong hover:bg-sage-soft"
-                      }`}
-                    >
-                      {isCurrentPlaying ? (
-                        <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                      ) : (
-                        <Play
-                          className="h-3.5 w-3.5 fill-current text-sage"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>{isCurrentPlaying ? "Đang phát" : "Nghe chương"}</span>
-                    </button>
-                  ) : (
-                    <Link
-                      href="/dang-nhap"
-                      className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
-                    >
-                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Khóa</span>
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+                    {isLoggedIn ? (
+                      <div className="flex items-center gap-2">
+                        <Link
+                          href={`/doc/${story.slug}/${chapter.slug}`}
+                          className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft"
+                        >
+                          <BookOpen
+                            className="h-3.5 w-3.5 text-sage"
+                            aria-hidden="true"
+                          />
+                          <span>Đọc</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handlePlayChapter(chapter)}
+                          className={`inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border px-4 text-xs font-semibold transition-colors ${
+                            isCurrentPlaying
+                              ? "border-lantern bg-lantern-soft/75 text-ink"
+                              : "border-line bg-page text-ink hover:border-line-strong hover:bg-sage-soft"
+                          }`}
+                        >
+                          {isCurrentPlaying ? (
+                            <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                          ) : (
+                            <Play
+                              className="h-3.5 w-3.5 fill-current text-sage"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{isCurrentPlaying ? "Đang phát" : "Nghe"}</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <Link
+                        href="/dang-nhap"
+                        className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
+                      >
+                        <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Khóa</span>
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          {/* Bình luận */}
+          <StoryCommentsSection initialComments={story.comments} />
+        </div>
 
         {/* Thông tin nguồn & bản quyền */}
-        <aside className="rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)]">
+        <aside className="rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)] lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
           <div className="flex items-start gap-3">
             <ShieldCheck
               className="mt-0.5 h-4 w-4 shrink-0 text-sage"
