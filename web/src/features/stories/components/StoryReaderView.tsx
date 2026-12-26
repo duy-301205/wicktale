@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import Lenis from "lenis";
 import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  Compass,
   Headphones,
   Lock,
+  Moon,
   Pause,
   Play,
   Volume2,
@@ -17,8 +20,16 @@ import {
 import { useAmbientStore } from "@/features/ambient";
 import { useAuthStore } from "@/features/auth";
 import { WicktaleLoader } from "@/features/layout";
-import { usePlayerStore } from "@/features/player";
+import {
+  getPlaybackTime,
+  seekPlaybackTime,
+  usePlayerStore,
+} from "@/features/player";
 import type { MockStory, StoryChapter } from "../types/story";
+import {
+  findActiveSegmentIndex,
+  formatPlaybackTime,
+} from "../utils/syncUtils";
 
 interface StoryReaderViewProps {
   readonly story: MockStory;
@@ -34,15 +45,19 @@ const SIZE_CLASSES: Record<ReaderSize, string> = {
   lg: "text-xl leading-9",
 };
 
-function formatSeconds(totalSeconds: number): string {
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = Math.floor(totalSeconds % 60);
-  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
+const SLEEP_CYCLE: readonly (number | null)[] = [null, 15, 30, 45];
 
 export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
   const { user, hasHydrated } = useAuthStore();
-  const { currentTrack, isPlaying, selectTrack, togglePlay } = usePlayerStore();
+  const {
+    currentTrack,
+    isPlaying,
+    mode,
+    sleepTimerMinutes,
+    selectTrack,
+    togglePlay,
+    setSleepTimerMinutes,
+  } = usePlayerStore();
   const { isEnabled: isAmbientEnabled, toggleEnabled: toggleAmbient } =
     useAmbientStore();
 
@@ -51,6 +66,86 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
   const [activeSegmentId, setActiveSegmentId] = useState<string>(
     chapter.segments[0]?.id ?? ""
   );
+  const [isAutoScrollPaused, setIsAutoScrollPaused] = useState(false);
+
+  const lenisRef = useRef<Lenis | null>(null);
+  const segmentRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const lastActiveIdRef = useRef<string>(chapter.segments[0]?.id ?? "");
+  const autoScrollPausedRef = useRef(false);
+
+  const isSameTrack =
+    currentTrack?.storyId === story.id &&
+    currentTrack?.chapterTitle === chapter.title;
+  const isChapterPlaying = isSameTrack && isPlaying;
+  const shouldSyncHighlight = isChapterPlaying && mode !== "read";
+
+  useEffect(() => {
+    autoScrollPausedRef.current = isAutoScrollPaused;
+  }, [isAutoScrollPaused]);
+
+  // Khởi tạo Lenis để tự cuộn mượt và dọn dẹp khi unmount
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    const lenis = new Lenis({
+      autoRaf: true,
+      duration: prefersReducedMotion ? 0 : 0.85,
+    });
+    lenisRef.current = lenis;
+
+    const pauseAutoScroll = () => {
+      if (!autoScrollPausedRef.current) {
+        setIsAutoScrollPaused(true);
+      }
+    };
+
+    window.addEventListener("wheel", pauseAutoScroll, { passive: true });
+    window.addEventListener("touchmove", pauseAutoScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("wheel", pauseAutoScroll);
+      window.removeEventListener("touchmove", pauseAutoScroll);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
+
+  // Vòng rAF đồng bộ chữ bằng binary search, chỉ cập nhật khi đổi đoạn
+  useEffect(() => {
+    if (!shouldSyncHighlight) {
+      return;
+    }
+
+    let rafId = 0;
+
+    const syncFrame = () => {
+      const time = getPlaybackTime();
+      const idx = findActiveSegmentIndex(chapter.segments, time);
+      const targetSegment = idx >= 0 ? chapter.segments[idx] : undefined;
+
+      if (targetSegment && targetSegment.id !== lastActiveIdRef.current) {
+        lastActiveIdRef.current = targetSegment.id;
+        setActiveSegmentId(targetSegment.id);
+
+        if (!autoScrollPausedRef.current) {
+          const element = segmentRefs.current[targetSegment.id];
+          if (element && lenisRef.current) {
+            lenisRef.current.scrollTo(element, { offset: -160 });
+          }
+        }
+      }
+
+      rafId = window.requestAnimationFrame(syncFrame);
+    };
+
+    rafId = window.requestAnimationFrame(syncFrame);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [chapter.segments, shouldSyncHighlight]);
 
   if (!hasHydrated) {
     return <WicktaleLoader label="Đang mở trang đọc..." />;
@@ -96,12 +191,6 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
       ? story.chapters[currentIndex + 1]
       : undefined;
 
-  const isSameTrack =
-    currentTrack?.storyId === story.id &&
-    currentTrack?.chapterTitle === chapter.title;
-  const isChapterPlaying = isSameTrack && isPlaying;
-
-  // Tiến độ đọc trong chương dựa trên đoạn đang chọn
   const activeSegmentIndex = Math.max(
     0,
     chapter.segments.findIndex((segment) => segment.id === activeSegmentId)
@@ -112,6 +201,7 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
       : 0;
 
   const handleToggleAudio = () => {
+    setIsAutoScrollPaused(false);
     if (isSameTrack) {
       togglePlay();
       return;
@@ -123,8 +213,45 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
       chapterTitle: chapter.title,
       rightsLabel: story.rightsLabel,
       durationLabel: chapter.durationLabel,
+      durationSeconds: chapter.durationSeconds,
       isSyntheticVoice: chapter.isSyntheticVoice,
     });
+  };
+
+  const handleSelectSegment = (segmentId: string, startTime: number) => {
+    lastActiveIdRef.current = segmentId;
+    setActiveSegmentId(segmentId);
+    seekPlaybackTime(startTime);
+
+    if (!isSameTrack) {
+      selectTrack(
+        {
+          storyId: story.id,
+          title: story.title,
+          chapterTitle: chapter.title,
+          rightsLabel: story.rightsLabel,
+          durationLabel: chapter.durationLabel,
+          durationSeconds: chapter.durationSeconds,
+          isSyntheticVoice: chapter.isSyntheticVoice,
+        },
+        false
+      );
+      seekPlaybackTime(startTime);
+    }
+  };
+
+  const handleResumeAutoScroll = () => {
+    setIsAutoScrollPaused(false);
+    const currentEl = segmentRefs.current[activeSegmentId];
+    if (currentEl && lenisRef.current) {
+      lenisRef.current.scrollTo(currentEl, { offset: -160 });
+    }
+  };
+
+  const handleCycleSleepTimer = () => {
+    const idx = SLEEP_CYCLE.indexOf(sleepTimerMinutes);
+    const next = SLEEP_CYCLE[(idx + 1) % SLEEP_CYCLE.length] ?? null;
+    setSleepTimerMinutes(next);
   };
 
   // Khi đang nghe, hai lề mờ dịu xuống để tập trung vào chữ
@@ -144,7 +271,6 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
             <p className="font-mono text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
               Mục lục
             </p>
-            {/* Vạch tiến độ mảnh trong chương */}
             <div className="h-1 w-20 overflow-hidden rounded-pill bg-subtle">
               <div
                 className="h-full rounded-pill bg-sage-track transition-all duration-300"
@@ -185,7 +311,6 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
                       </span>
                     </Link>
 
-                    {/* Rê chuột hoặc focus mới hiện tên chương đầy đủ */}
                     <span
                       role="tooltip"
                       className="pointer-events-none absolute top-1/2 left-full z-30 ml-2 w-48 -translate-y-1/2 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink opacity-0 shadow-[var(--shadow-soft)] transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
@@ -212,8 +337,18 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
             <span>Chi tiết truyện</span>
           </Link>
 
-          {/* Tùy chỉnh nhanh: Font, Cỡ chữ & Nghe đồng bộ */}
           <div className="flex flex-wrap items-center gap-2">
+            {shouldSyncHighlight && isAutoScrollPaused && (
+              <button
+                type="button"
+                onClick={handleResumeAutoScroll}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-pill border border-sage bg-sage-soft px-3 text-xs font-semibold text-ink"
+              >
+                <Compass className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
+                <span>Bám giọng đọc</span>
+              </button>
+            )}
+
             <div
               role="group"
               aria-label="Chọn kiểu chữ"
@@ -307,8 +442,8 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
               </span>
             </div>
             <p className="mt-3 text-xs text-ink-muted">
-              Mẹo: Bấm vào từng đoạn văn để đánh dấu hoặc nhảy tới mốc thời gian
-              tương ứng.
+              Mẹo: Bấm vào từng đoạn văn để tua audio tới mốc thời gian tương
+              ứng.
             </p>
           </header>
 
@@ -322,8 +457,13 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
               return (
                 <button
                   key={segment.id}
+                  ref={(el) => {
+                    segmentRefs.current[segment.id] = el;
+                  }}
                   type="button"
-                  onClick={() => setActiveSegmentId(segment.id)}
+                  onClick={() =>
+                    handleSelectSegment(segment.id, segment.startTime)
+                  }
                   className={`block w-full rounded-md border-l-2 px-4 py-3 text-left transition-colors ${
                     isActive
                       ? "border-lantern bg-lantern-soft/35 text-ink"
@@ -333,8 +473,8 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
                   <span>{segment.text}</span>
                   {isActive && (
                     <span className="mt-1.5 block font-mono text-[11px] text-ink-muted tabular-nums">
-                      Mốc audio: {formatSeconds(segment.startTime)} –{" "}
-                      {formatSeconds(segment.endTime)}
+                      Mốc audio: {formatPlaybackTime(segment.startTime)} –{" "}
+                      {formatPlaybackTime(segment.endTime)}
                     </span>
                   )}
                 </button>
@@ -382,7 +522,7 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
         </article>
       </div>
 
-      {/* Lề phải: Khung tranh nhỏ theo cảnh truyện & nút âm thanh nền (ẩn trên màn hình hẹp) */}
+      {/* Lề phải: Khung tranh nhỏ theo cảnh truyện & nút âm thanh nền */}
       <aside
         aria-label="Cảnh truyện và âm thanh nền"
         className={`hidden transition-opacity duration-300 xl:sticky xl:top-[calc(var(--header-height)+1.75rem)] xl:block ${marginFocusClass}`}
@@ -420,6 +560,24 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
             )}
             <span>
               {isAmbientEnabled ? "Đang bật nền" : "Âm thanh nền"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCycleSleepTimer}
+            aria-pressed={sleepTimerMinutes !== null}
+            className={`flex min-h-[var(--touch-min)] w-full items-center justify-center gap-2 rounded-pill border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
+              sleepTimerMinutes !== null
+                ? "border-lantern bg-lantern-soft/45 text-ink"
+                : "border-line bg-page text-ink-secondary hover:border-line-strong hover:text-ink"
+            }`}
+          >
+            <Moon className="h-3.5 w-3.5 text-lantern" aria-hidden="true" />
+            <span>
+              {sleepTimerMinutes !== null
+                ? `Hẹn giờ: ${sleepTimerMinutes}p`
+                : "Hẹn giờ ngủ"}
             </span>
           </button>
         </div>

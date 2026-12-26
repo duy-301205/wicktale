@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AmbientAudioSync } from "@/features/ambient";
 import { GlobalAudioShell } from "@/features/player";
 import { AppFooter } from "./AppFooter";
 import { AppHeader } from "./AppHeader";
@@ -18,6 +19,7 @@ export function AppShell({ children }: AppShellProps) {
       </main>
       <AppFooter />
       <GlobalAudioShell />
+      <AmbientAudioSync />
     </div>
   );
 }

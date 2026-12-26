@@ -4,3 +4,9 @@ export {
   type ListeningMode,
   type PlayerTrack,
 } from "./store/usePlayerStore";
+export {
+  getPlaybackTime,
+  seekPlaybackTime,
+  setPlaybackTime,
+  subscribePlaybackSeek,
+} from "./utils/playbackClock";

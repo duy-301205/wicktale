@@ -132,6 +132,7 @@ interface AmbientState {
   readonly activePresetId: string | null;
   readonly volumes: Record<AmbientChannelId, number>;
   readonly toggleEnabled: () => void;
+  readonly disableAmbient: () => void;
   readonly setChannelVolume: (id: AmbientChannelId, volume: number) => void;
   readonly applyPreset: (preset: AmbientPreset) => void;
   readonly resetVolumes: () => void;
@@ -145,6 +146,7 @@ export const useAmbientStore = create<AmbientState>((set) => ({
     set((state) => ({
       isEnabled: !state.isEnabled,
     })),
+  disableAmbient: () => set({ isEnabled: false }),
   setChannelVolume: (id, volume) =>
     set((state) => ({
       isEnabled: true,
