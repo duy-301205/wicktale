@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { authCopy } from "../authCopy";
 import { supabase } from "../supabase";
+import { PasswordInput } from "./PasswordInput";
 
 export function RegisterForm() {
   const router = useRouter();
@@ -105,15 +106,13 @@ export function RegisterForm() {
           >
             Mật khẩu
           </label>
-          <input
+          <PasswordInput
             id="register-password"
-            type="password"
             autoComplete="new-password"
             required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
             minLength={8}
-            className="h-11 w-full rounded-pill border border-line bg-page px-4 text-sm text-ink placeholder:text-ink-muted focus:border-line-strong focus:outline-none"
+            value={password}
+            onChange={setPassword}
           />
         </div>
 

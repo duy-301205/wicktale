@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Lamp } from "lucide-react";
 import { authCopy } from "../authCopy";
 import { supabase } from "../supabase";
+import { PasswordInput } from "./PasswordInput";
 
 export function LoginForm() {
   const router = useRouter();
@@ -86,15 +87,13 @@ export function LoginForm() {
           >
             Mật khẩu
           </label>
-          <input
+          <PasswordInput
             id="login-password"
-            type="password"
             autoComplete="current-password"
             required
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={setPassword}
             placeholder="••••••••"
-            className="h-11 w-full rounded-pill border border-line bg-page px-4 text-sm text-ink placeholder:text-ink-muted focus:border-line-strong focus:outline-none"
           />
         </div>
 
