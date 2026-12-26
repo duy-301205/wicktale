@@ -1,10 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Feather, MoonStar, Trees } from "lucide-react";
-import {
-  LANDING_COPY,
-  type MoodCategory,
-  type StoryMood,
-} from "../data/sampleStories";
+import type { StoryMood } from "@/features/stories";
+import { HOME_COPY, type MoodCategory } from "../data/homeCopy";
 
 interface MoodCategoriesSectionProps {
   readonly categories: readonly MoodCategory[];
@@ -31,13 +28,13 @@ export function MoodCategoriesSection({
           id="mood-heading"
           className="text-lg font-bold tracking-tight text-ink sm:text-xl"
         >
-          {LANDING_COPY.moodSectionTitle}
+          {HOME_COPY.moodSectionTitle}
         </h2>
         <Link
           href="/kham-pha"
           className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 text-sm font-medium text-sage transition-colors hover:text-ink"
         >
-          <span>{LANDING_COPY.moodSectionAction}</span>
+          <span>{HOME_COPY.moodSectionAction}</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>

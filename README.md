@@ -180,12 +180,22 @@ chưa có hoặc tải lỗi.
 | API | Hành vi |
 | --- | --- |
 | `GET /v1/me/library?status=saved` | Lấy tủ sách của tài khoản hiện tại, nhận `saved`, `reading` hoặc `completed` |
+| `GET /v1/me/reading-stats` | Số truyện đang đọc, đã hoàn thành và tổng thời gian nghe của tài khoản hiện tại |
 | `PUT /v1/me/library/{slug}`, `DELETE /v1/me/library/{slug}` | Lưu hoặc bỏ lưu truyện |
 | `GET /v1/me/progress/{slug}`, `PUT /v1/me/progress/{slug}` | Lấy hoặc cập nhật vị trí đọc/nghe bằng `chapter_slug`, `segment_id`, `position_seconds` và `completed` |
 | `GET /v1/stories/{slug}/comments` | Xem bình luận đã phân trang trên truyện đã xuất bản |
 | `POST /v1/stories/{slug}/comments` | Thành viên đăng bình luận bằng trường `content` |
 | `PATCH /v1/stories/{slug}/comments/{comment_id}` | Tác giả bình luận sửa nội dung |
 | `DELETE /v1/stories/{slug}/comments/{comment_id}` | Tác giả hoặc quản trị viên xóa bình luận |
+| `GET /v1/admin/comments` | Quản trị viên xem danh sách phân trang và lọc theo `hidden` |
+| `PATCH /v1/admin/comments/{comment_id}/visibility` | Ẩn hoặc hiện lại bình luận bằng trường `hidden` |
+| `DELETE /v1/admin/comments/{comment_id}` | Quản trị viên xóa vĩnh viễn bình luận, kể cả khi truyện đang ẩn |
+
+Trình phát ghi thời gian nghe thực tế từ khi bật tính năng này. Tiến độ cũ
+tiếp tục dùng để đếm số truyện. Các mốc tua và thời gian phát trước đó không
+được cộng vào thời gian nghe.
+
+Bình luận đã ẩn chỉ xuất hiện trong khu quản trị `/admin/binh-luan`.
 
 ### Đưa truyện lên kho
 

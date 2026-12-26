@@ -4,9 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  BookOpen,
   CheckCircle2,
-  Clock,
   Headphones,
   Lock,
   LogOut,
@@ -23,6 +21,7 @@ import {
   useThemeStore,
 } from "@/features/layout";
 import { type ListeningMode, usePlayerStore } from "@/features/player";
+import { ProfileReadingStats } from "./ProfileReadingStats";
 
 type FontSizeOption = "small" | "medium" | "large";
 
@@ -43,12 +42,6 @@ const MODE_OPTIONS: readonly {
   { id: "listen", label: "Nghe audio" },
   { id: "sync", label: "Vừa đọc vừa nghe" },
 ];
-
-const READING_STATS = [
-  { label: "Đang đọc & nghe", value: "2 truyện", icon: BookOpen },
-  { label: "Đã hoàn thành", value: "1 truyện", icon: CheckCircle2 },
-  { label: "Thời gian nghe", value: "2 giờ 15 phút", icon: Clock },
-] as const;
 
 interface ProfileFormProps {
   readonly user: AuthUser;
@@ -257,27 +250,7 @@ export function ProfileView() {
 
         {logoutError && <p role="alert">{authCopy.logoutFailed}</p>}
         {/* Thống kê đọc & nghe */}
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          {READING_STATS.map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <div
-                key={stat.label}
-                className="flex items-center gap-3 rounded-md border border-line bg-surface/90 px-4 py-3"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sage-soft text-sage">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="text-[11px] font-medium text-ink-secondary">
-                    {stat.label}
-                  </p>
-                  <p className="text-sm font-bold text-ink">{stat.value}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <ProfileReadingStats key={user.id} />
       </section>
 
       {/* Bố cục 2 cột chi tiết */}

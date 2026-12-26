@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { ambientAudioEngine, useAmbientStore } from "@/features/ambient";
+import { useListeningTime } from "../hooks/useListeningTime";
 import { type ListeningMode, usePlayerStore } from "../store/usePlayerStore";
 import {
   getPlaybackTime,
@@ -101,6 +102,7 @@ export function GlobalAudioShell() {
 
   // Đồng bộ đồng hồ bằng requestAnimationFrame (không re-render React)
   const audioUrl = currentTrack?.audioUrl;
+  useListeningTime(audioRef, currentTrack?.chapterSlug ? audioUrl : undefined);
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !audioUrl) return;

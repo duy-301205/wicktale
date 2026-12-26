@@ -19,6 +19,7 @@ import { useAuthStore } from "@/features/auth";
 import { usePlayerStore } from "@/features/player";
 import type { MockStory, StoryChapter } from "../types/story";
 import { StoryCommentsSection } from "./StoryCommentsSection";
+import { LiveStoryComments } from "./LiveStoryComments";
 import { StoryBookmarkButton } from "./StoryBookmarkButton";
 import type { ReadingProgress } from "../utils/readingApi";
 
@@ -127,7 +128,13 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
                   className="h-4 w-4 text-sage"
                   aria-hidden="true"
                 />
-                <span>{story.comments.length} bình luận</span>
+                {story.fromApi ? (
+                  <a href="#comments" className="hover:underline">
+                    Bình luận
+                  </a>
+                ) : (
+                  <span>{story.comments.length} bình luận</span>
+                )}
               </span>
             </div>
 
@@ -268,7 +275,12 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
           </section>
 
           {/* Bình luận */}
-          {!story.fromApi && (
+          {story.fromApi ? (
+            <LiveStoryComments
+              key={`${story.slug}/${user?.id ?? "guest"}`}
+              slug={story.slug}
+            />
+          ) : (
             <StoryCommentsSection initialComments={story.comments} />
           )}
         </div>

@@ -1,6 +1,7 @@
 import logging
 from datetime import datetime
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
@@ -22,6 +23,7 @@ class CommentWrite(BaseModel):
 
 class CommentView(BaseModel):
     id: int
+    author_id: UUID
     author_name: str
     content: str
     created_at: datetime
@@ -30,6 +32,7 @@ class CommentView(BaseModel):
     def from_comment(cls, comment: Comment, author_name: str) -> "CommentView":
         return cls(
             id=comment.id,
+            author_id=comment.author_id,
             author_name=author_name,
             content=comment.content,
             created_at=comment.created_at,

@@ -52,6 +52,7 @@ export async function adminRequest(
       },
     },
   );
+  if (result.status === 204) return null;
   const data: unknown = await result.json();
   if (!result.ok) {
     const detail = object(data).detail;

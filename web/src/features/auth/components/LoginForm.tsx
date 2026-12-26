@@ -4,7 +4,10 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lamp } from "lucide-react";
+import { requestAccount } from "../accountApi";
 import { authCopy } from "../authCopy";
+import { getLoginDestination } from "../loginDestination";
+import { useAuthStore } from "../store/useAuthStore";
 import { supabase } from "../supabase";
 import { PasswordInput } from "./PasswordInput";
 
@@ -20,20 +23,24 @@ export function LoginForm() {
     setPending(true);
     setErrorMessage("");
     try {
-      const { error } = await supabase().auth.signInWithPassword({
+      const { data, error } = await supabase().auth.signInWithPassword({
         email: email.trim(),
         password,
       });
-      if (error) throw error;
+      if (error || !data.session) {
+        setErrorMessage(authCopy.loginFailed);
+        return;
+      }
+      const user = await requestAccount(data.session.access_token).catch(
+        () => null,
+      );
+      if (!user) {
+        setErrorMessage(authCopy.profileFailed);
+        return;
+      }
+      useAuthStore.setState({ user, hasHydrated: true });
       const next = new URLSearchParams(window.location.search).get("next");
-      const path =
-        next &&
-        (next === "/tu-sach" ||
-          next === "/admin" ||
-          /^\/(?:doc|truyen)\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(next))
-          ? next
-          : "/";
-      router.push(path);
+      router.push(getLoginDestination(user.role, next));
     } catch {
       setErrorMessage(authCopy.loginFailed);
     } finally {

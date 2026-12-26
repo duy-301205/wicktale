@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import type { MockStory } from "@/features/stories";
 import { AmbientMixerCard } from "./AmbientMixerCard";
 import { HeroShowcase } from "./HeroShowcase";
 
@@ -21,10 +22,14 @@ const READING_PILLARS = [
   },
 ] as const;
 
-export function LandingPageView() {
+export function LandingPageView({
+  featured,
+}: {
+  featured: readonly MockStory[] | null;
+}) {
   return (
     <div className="space-y-14 pb-6">
-      <HeroShowcase />
+      <HeroShowcase featured={featured} />
 
       {/* Phần giới thiệu trải nghiệm & dùng thử âm thanh nền */}
       <section

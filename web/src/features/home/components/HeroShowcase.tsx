@@ -1,9 +1,13 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { CONTINUE_STORIES } from "../data/sampleStories";
+import { StoryCover, type MockStory } from "@/features/stories";
+import { HOME_COPY } from "../data/homeCopy";
 
-export function HeroShowcase() {
+export function HeroShowcase({
+  featured,
+}: {
+  featured: readonly MockStory[] | null;
+}) {
   return (
     <section
       aria-label="Giới thiệu Wicktale"
@@ -31,14 +35,15 @@ export function HeroShowcase() {
 
       {/* Dải 3 bìa tác phẩm nổi bật ngay trong màn hình đầu */}
       <div className="grid gap-6 sm:grid-cols-3">
-        {CONTINUE_STORIES.map((story, index) => (
+        {featured?.map((story, index) => (
           <Link
             key={story.id}
             href={`/truyen/${story.slug}`}
             className="group block space-y-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lantern"
           >
             <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--shadow-soft)] transition-transform duration-200 ease-out group-hover:-translate-y-1">
-              <Image
+              <StoryCover
+                slug={story.slug}
                 src={story.coverUrl}
                 alt={`Bìa truyện ${story.title}`}
                 fill
@@ -58,6 +63,11 @@ export function HeroShowcase() {
             </div>
           </Link>
         ))}
+        {(!featured || featured.length === 0) && (
+          <p className="sm:col-span-3 text-center text-sm text-ink-secondary">
+            {featured ? HOME_COPY.emptyCatalog : HOME_COPY.catalogFailed}
+          </p>
+        )}
       </div>
     </section>
   );

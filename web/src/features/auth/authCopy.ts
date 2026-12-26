@@ -19,5 +19,6 @@ export const authCopy = {
   email: "Email",
   newPassword: "Mật khẩu mới",
   login: "Đăng nhập",
+  adminMenu: "Khu quản trị",
   loading: "Đang xử lý…",
 } as const;

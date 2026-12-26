@@ -44,7 +44,11 @@ export async function storyRequest(
   path: string,
   signal: AbortSignal,
   token?: string,
-  mutation?: { method: "PUT" | "DELETE"; body?: object; keepalive?: boolean },
+  mutation?: {
+    method: "PUT" | "DELETE" | "POST" | "PATCH";
+    body?: object;
+    keepalive?: boolean;
+  },
 ): Promise<unknown> {
   const response = await fetch(
     new URL(path, process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"),
@@ -160,6 +164,14 @@ export function parseStory(
 
 export async function loadCatalog(signal: AbortSignal): Promise<MockStory[]> {
   return (await list("/v1/stories", signal)).map((row) => parseStory(row));
+}
+
+export async function loadRecentStories(
+  signal: AbortSignal,
+): Promise<MockStory[]> {
+  const page = record(await storyRequest("/v1/stories?limit=3", signal));
+  if (!Array.isArray(page.items)) throw new Error("Invalid story page");
+  return page.items.map((row) => parseStory(row));
 }
 
 export async function loadStory(

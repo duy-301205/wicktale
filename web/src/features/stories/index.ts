@@ -16,5 +16,16 @@ export {
 } from "./utils/storyQueries";
 export { StoryCover } from "./components/StoryCover";
 export { ApiStoryView } from "./components/ApiStoryView";
-export { loadCatalog } from "./utils/storyApi";
-export { loadLibrary, writeBookmark } from "./utils/readingApi";
+export { loadCatalog, loadRecentStories } from "./utils/storyApi";
+export {
+  loadLibrary,
+  loadReadingQueue,
+  writeBookmark,
+} from "./utils/readingApi";
+export { formatPlaybackTime } from "./utils/syncUtils";
+export {
+  COMMENT_PAGE_SIZE,
+  parseCommentPage,
+  parseLiveComment,
+  type LiveComment,
+} from "./utils/commentApi";

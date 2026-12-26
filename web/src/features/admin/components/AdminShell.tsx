@@ -23,12 +23,12 @@ interface AdminShellProps {
 const PRIMARY_MENU = [
   { label: "Kho truyện", href: "/admin", icon: BookOpen },
   { label: "Soạn và xuất bản", href: "/admin/soan-truyen", icon: FilePlus2 },
+  { label: "Bình luận", href: "/admin/binh-luan", icon: MessageSquare },
 ] as const;
 
 const LATER_MENU = [
   { label: "Tổng quan", href: "/admin/tong-quan", icon: BarChart3 },
   { label: "Tài khoản", href: "/admin/tai-khoan", icon: Users },
-  { label: "Bình luận", href: "/admin/binh-luan", icon: MessageSquare },
   { label: "Âm thanh & mood", href: "/admin/am-thanh-mood", icon: Music },
 ] as const;
 

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, LogOut, User } from "lucide-react";
+import { ChevronDown, LogOut, ShieldCheck, User } from "lucide-react";
 import { authCopy } from "../authCopy";
 import { type AuthUser, useAuthStore } from "../store/useAuthStore";
 
@@ -106,6 +106,18 @@ export function UserMenu({ user }: UserMenuProps) {
             <User className="h-4 w-4 text-sage" aria-hidden="true" />
             <span>Xem hồ sơ</span>
           </Link>
+
+          {user.role === "admin" && (
+            <Link
+              role="menuitem"
+              href="/admin"
+              onClick={() => setOpen(false)}
+              className="flex min-h-[var(--touch-min)] items-center gap-2.5 rounded-sm px-3 text-sm font-medium text-ink transition-colors hover:bg-sage-soft"
+            >
+              <ShieldCheck className="h-4 w-4 text-sage" aria-hidden="true" />
+              <span>{authCopy.adminMenu}</span>
+            </Link>
+          )}
 
           <button
             type="button"

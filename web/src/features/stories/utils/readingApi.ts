@@ -84,16 +84,31 @@ export async function writeBookmark(
   });
 }
 
+function parseLibraryEntry(value: unknown) {
+  const item = record(value);
+  if (typeof item.saved !== "boolean") throw new Error("Invalid library entry");
+  return {
+    story: parseStory(item.story),
+    progress: parseProgress(item.progress),
+    saved: item.saved,
+    chapter: item.chapter == null ? null : parseChapter(item.chapter),
+  };
+}
+
 export async function loadLibrary(token: string, signal: AbortSignal) {
-  return (await list("/v1/me/library", signal, token)).map((value) => {
-    const item = record(value);
-    if (typeof item.saved !== "boolean")
-      throw new Error("Invalid library entry");
-    return {
-      story: parseStory(item.story),
-      progress: parseProgress(item.progress),
-      saved: item.saved,
-      chapter: item.chapter == null ? null : parseChapter(item.chapter),
-    };
-  });
+  return (await list("/v1/me/library", signal, token)).map(parseLibraryEntry);
+}
+
+export async function loadReadingQueue(token: string, signal: AbortSignal) {
+  const page = record(
+    await storyRequest("/v1/me/library?status=reading&limit=4", signal, token),
+  );
+  if (!Array.isArray(page.items)) throw new Error("Invalid library page");
+  return page.items
+    .map(parseLibraryEntry)
+    .flatMap(({ story, chapter, progress }) =>
+      chapter && progress && !progress.completed
+        ? [{ story, chapter, progress }]
+        : [],
+    );
 }

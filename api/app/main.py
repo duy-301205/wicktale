@@ -17,6 +17,8 @@ from app.routers.catalog import router as catalog_router
 from app.routers.comments import router as comments_router
 from app.routers.library import router as library_router
 from app.routers.media import router as media_router
+from app.routers.moderation import router as moderation_router
+from app.routers.reading_stats import router as reading_stats_router
 
 logger = logging.getLogger("uvicorn.error")
 app = FastAPI(title="Wicktale API", version="0.1.0")
@@ -26,6 +28,8 @@ app.include_router(media_router)
 app.include_router(library_router)
 app.include_router(admin_router)
 app.include_router(comments_router)
+app.include_router(moderation_router)
+app.include_router(reading_stats_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[

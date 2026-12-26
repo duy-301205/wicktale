@@ -2,6 +2,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -110,6 +111,19 @@ class Progress(Base):
     )
 
 
+class ListeningSession(Base):
+    __tablename__ = "listening_sessions"
+    __table_args__ = (
+        CheckConstraint("elapsed_ms > 0", name="listening_elapsed_positive"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    session_id: Mapped[UUID] = mapped_column(primary_key=True)
+    elapsed_ms: Mapped[int] = mapped_column(BigInteger)
+
+
 class Bookmark(Base):
     __tablename__ = "bookmarks"
 
@@ -133,6 +147,7 @@ class Comment(Base):
     )
     author_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     content: Mapped[str] = mapped_column(String(2000))
+    hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

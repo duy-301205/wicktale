@@ -1,33 +1,122 @@
 "use client";
 
-import { StoryCover } from "@/features/stories";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
-import type { AuthUser } from "@/features/auth";
+import { getAccessToken, type AuthUser } from "@/features/auth";
 import {
-  CONTINUE_STORIES,
-  HERO_STORY,
-  LANDING_COPY,
-  MOOD_CATEGORIES,
-} from "../data/sampleStories";
+  formatPlaybackTime,
+  loadReadingQueue,
+  StoryCover,
+  type MockStory,
+} from "@/features/stories";
+import { HOME_COPY, MOOD_CATEGORIES } from "../data/homeCopy";
 import { AmbientMixerCard } from "./AmbientMixerCard";
 import { MoodCategoriesSection } from "./MoodCategoriesSection";
-import { PlayStoryButton } from "./PlayStoryButton";
 import { SleepTimerCard } from "./SleepTimerCard";
 
-interface DashboardViewProps {
-  readonly user: AuthUser;
+type ReadingEntry = Awaited<ReturnType<typeof loadReadingQueue>>[number];
+
+function ResumeCard({
+  entry,
+  primary,
+}: {
+  entry: ReadingEntry;
+  primary: boolean;
+}) {
+  const { story, chapter, progress } = entry;
+  const duration = chapter.durationSeconds;
+  const seconds = Math.max(0, Math.min(duration, progress.positionSeconds));
+  const percent = duration > 0 ? Math.round((seconds / duration) * 100) : null;
+  return (
+    <article
+      className={`flex items-start gap-4 rounded-lg border border-line bg-surface shadow-[var(--shadow-soft)] ${primary ? "flex-col p-5 sm:flex-row sm:items-center sm:p-7" : "p-4"}`}
+    >
+      <div
+        className={`relative shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft ${primary ? "h-60 w-44" : "h-20 w-16"}`}
+      >
+        <StoryCover
+          slug={story.slug}
+          src={story.coverUrl}
+          alt={`Bìa truyện ${story.title}`}
+          fill
+          sizes={primary ? "176px" : "64px"}
+          className="object-cover"
+        />
+      </div>
+      <div className="min-w-0 flex-1 space-y-2">
+        <h3
+          className={`font-bold text-ink ${primary ? "text-xl" : "text-base"}`}
+        >
+          {story.title}
+        </h3>
+        <p className="text-sm text-ink-secondary">{chapter.title}</p>
+        <p className="text-xs text-ink-muted">
+          {story.rightsLabel}
+          {chapter.isSyntheticVoice ? ` · ${HOME_COPY.voiceNote}` : ""}
+        </p>
+        {percent !== null && (
+          <div className="flex items-center gap-3">
+            <div
+              role="progressbar"
+              aria-label={HOME_COPY.chapterProgress}
+              aria-valuenow={percent}
+              className="h-1.5 flex-1 overflow-hidden rounded-pill bg-subtle"
+            >
+              <div
+                className="h-full rounded-pill bg-sage-track"
+                style={{ width: `${percent}%` }}
+              />
+            </div>
+            <span className="shrink-0 font-mono text-xs text-ink-secondary">
+              {formatPlaybackTime(seconds)} / {chapter.durationLabel}
+            </span>
+          </div>
+        )}
+        <Link
+          href={`/doc/${story.slug}/${chapter.slug}`}
+          className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-lantern px-4 text-xs font-bold text-on-accent hover:bg-lantern-hover"
+        >
+          {HOME_COPY.continue}
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </div>
+    </article>
+  );
 }
 
-const WAVEFORM_BARS = [
-  24, 42, 65, 38, 78, 52, 88, 60, 44, 72, 92, 54, 36, 68, 82, 46, 30, 58, 40,
-  26,
-] as const;
+export function DashboardView({
+  user,
+  featured,
+}: {
+  user: AuthUser;
+  featured: readonly MockStory[] | null;
+}) {
+  const [entries, setEntries] = useState<ReadingEntry[]>();
+  const [failed, setFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
 
-export function DashboardView({ user }: DashboardViewProps) {
+  useEffect(() => {
+    const controller = new AbortController();
+    const signal = AbortSignal.any([
+      controller.signal,
+      AbortSignal.timeout(8000),
+    ]);
+    void getAccessToken()
+      .then((token) => loadReadingQueue(token, signal))
+      .then(
+        (items) => {
+          if (!controller.signal.aborted) setEntries(items);
+        },
+        () => {
+          if (!controller.signal.aborted) setFailed(true);
+        },
+      );
+    return () => controller.abort();
+  }, [revision, user.id]);
+
   return (
     <div className="space-y-6">
-      {/* Lời chào cá nhân hóa */}
       <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
           Chào buổi tối, {user.name}
@@ -36,175 +125,127 @@ export function DashboardView({ user }: DashboardViewProps) {
           Đèn đã thắp. Tiếp tục câu chuyện đêm nay của bạn.
         </p>
       </header>
-
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-8">
-          {/* Hero tiếp tục nghe & đọc */}
-          <section
-            aria-label="Truyện đang nghe dở"
-            className="relative overflow-hidden rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)] sm:p-7"
-          >
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-              <div className="relative h-60 w-44 shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft shadow-[var(--shadow-soft)]">
-                <StoryCover
-                  slug={HERO_STORY.slug}
-                  src={HERO_STORY.coverUrl}
-                  alt={`Bìa truyện ${HERO_STORY.title}`}
-                  fill
-                  priority
-                  sizes="176px"
-                  className="object-cover"
-                />
-              </div>
-
-              <div className="flex min-w-0 flex-1 flex-col gap-3.5">
-                <p className="text-sm font-medium text-ink-secondary">
-                  {HERO_STORY.genreLabel} · {HERO_STORY.rightsLabel}
-                  {HERO_STORY.isSyntheticVoice
-                    ? ` · ${LANDING_COPY.heroVoiceNote}`
-                    : ""}
-                </p>
-
-                <div>
-                  <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-[1.7rem]">
-                    {HERO_STORY.title}
-                  </h2>
-                  <p className="mt-1 text-sm font-medium text-ink-secondary">
-                    {HERO_STORY.chapterTitle}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-3 pt-1">
-                  <div className="relative h-2 flex-1 overflow-hidden rounded-pill bg-subtle">
-                    <div
-                      className="h-full rounded-pill bg-sage-track"
-                      style={{ width: `${HERO_STORY.progressPercent}%` }}
-                    />
-                  </div>
-                  <span className="shrink-0 font-mono text-xs text-ink-secondary tabular-nums">
-                    {HERO_STORY.currentTimeLabel} / {HERO_STORY.durationLabel}
-                  </span>
-                  <div
-                    aria-hidden="true"
-                    className="hidden h-6 items-center gap-0.5 sm:flex"
-                  >
-                    {WAVEFORM_BARS.map((height, index) => (
-                      <span
-                        key={index}
-                        className="w-0.5 rounded-pill bg-sage-track/70"
-                        style={{ height: `${height}%` }}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pt-1">
-                  <PlayStoryButton
-                    story={HERO_STORY}
-                    label="Tiếp tục nghe & đọc (Sync)"
-                  />
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Tiếp tục đọc & nghe */}
           <section aria-labelledby="continue-heading" className="space-y-4">
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
                 id="continue-heading"
-                className="text-lg font-bold tracking-tight text-ink sm:text-xl"
+                className="text-lg font-bold text-ink sm:text-xl"
               >
-                Tiếp tục đọc &amp; nghe
+                {HOME_COPY.readingHeading}
               </h2>
               <Link
                 href="/tu-sach"
-                className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 text-sm font-medium text-sage transition-colors hover:text-ink"
+                className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 text-sm font-medium text-sage hover:text-ink"
               >
-                <span>Xem tủ sách của tôi</span>
+                {HOME_COPY.libraryLink}{" "}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {CONTINUE_STORIES.map((story) => {
-                const actionLabel =
-                  story.progressPercent >= 80 ? "Đọc lại" : "Nghe tiếp";
-
-                return (
-                  <article
-                    key={story.id}
-                    className="flex flex-col justify-between gap-4 rounded-lg border border-line bg-surface p-4 shadow-[var(--shadow-soft)] transition-colors hover:border-line-strong"
-                  >
-                    <div className="flex items-start gap-3.5">
-                      <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-sm border border-line bg-sage-soft">
+            {failed ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <p role="alert" className="text-sm text-error">
+                  {HOME_COPY.readingFailed}
+                </p>
+                <button
+                  type="button"
+                  className="min-h-[var(--touch-min)] cursor-pointer px-2 text-sm font-semibold text-sage"
+                  onClick={() => {
+                    setFailed(false);
+                    setRevision((value) => value + 1);
+                  }}
+                >
+                  {HOME_COPY.retry}
+                </button>
+              </div>
+            ) : !entries ? (
+              <p role="status" className="text-sm text-ink-secondary">
+                {HOME_COPY.readingLoading}
+              </p>
+            ) : entries.length === 0 ? (
+              <p className="text-sm text-ink-secondary">
+                {HOME_COPY.readingEmpty}
+              </p>
+            ) : (
+              <>
+                <ResumeCard entry={entries[0]} primary />
+                {entries.length > 1 && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {entries.slice(1).map((entry) => (
+                      <ResumeCard
+                        key={entry.story.id}
+                        entry={entry}
+                        primary={false}
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-bold text-ink sm:text-xl">
+                {HOME_COPY.latestHeading}
+              </h2>
+              <Link
+                href="/kham-pha"
+                className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 text-sm font-medium text-sage hover:text-ink"
+              >
+                {HOME_COPY.discover}{" "}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+            {featured?.length ? (
+              <ul className="grid gap-4 sm:grid-cols-3">
+                {featured.map((story) => (
+                  <li key={story.id}>
+                    <Link
+                      href={`/truyen/${story.slug}`}
+                      className="flex min-h-[var(--touch-min)] items-center gap-3 rounded-lg border border-line bg-surface p-3 text-sm font-semibold text-ink hover:border-line-strong"
+                    >
+                      <div className="relative h-16 w-12 shrink-0 overflow-hidden rounded-sm bg-sage-soft">
                         <StoryCover
                           slug={story.slug}
                           src={story.coverUrl}
                           alt={`Bìa truyện ${story.title}`}
                           fill
-                          sizes="64px"
+                          sizes="48px"
                           className="object-cover"
                         />
                       </div>
-
-                      <div className="min-w-0 flex-1">
-                        <h3 className="line-clamp-1 text-base font-bold text-ink">
-                          {story.title}
-                        </h3>
-                        <p className="mt-0.5 text-xs font-medium text-ink-secondary">
-                          {story.progressPercent}% • {story.chapterTitle}
-                        </p>
-                        <p className="mt-1.5 text-[11px] text-ink-muted">
-                          {story.rightsLabel}
-                          {story.isSyntheticVoice ? " • Giọng tổng hợp" : ""}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2.5">
-                      <div className="h-1.5 w-full overflow-hidden rounded-pill bg-subtle">
-                        <div
-                          className="h-full rounded-pill bg-sage-track"
-                          style={{ width: `${story.progressPercent}%` }}
-                        />
-                      </div>
-                      <PlayStoryButton
-                        story={story}
-                        label={actionLabel}
-                        variant="secondary"
-                      />
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+                      {story.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-ink-secondary">
+                {featured ? HOME_COPY.emptyCatalog : HOME_COPY.catalogFailed}
+              </p>
+            )}
           </section>
-
           <MoodCategoriesSection categories={MOOD_CATEGORIES} />
         </div>
-
         <aside
           aria-label="Tiện ích đọc đêm"
           className="space-y-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]"
         >
           <SleepTimerCard />
           <AmbientMixerCard />
-
-          <section className="rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)]">
-            <div className="flex items-start gap-3">
-              <ShieldCheck
-                className="mt-0.5 h-4 w-4 shrink-0 text-sage"
-                aria-hidden="true"
-              />
-              <div className="space-y-1">
-                <h2 className="text-sm font-bold text-ink">
-                  {LANDING_COPY.rightsNoticeTitle}
-                </h2>
-                <p className="text-xs leading-relaxed text-ink-secondary">
-                  {LANDING_COPY.rightsNoticeBody}
-                </p>
-              </div>
+          <section className="flex items-start gap-3 rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)]">
+            <ShieldCheck
+              className="mt-0.5 h-4 w-4 shrink-0 text-sage"
+              aria-hidden="true"
+            />
+            <div className="space-y-1">
+              <h2 className="text-sm font-bold text-ink">
+                {HOME_COPY.rightsNoticeTitle}
+              </h2>
+              <p className="text-xs leading-relaxed text-ink-secondary">
+                {HOME_COPY.rightsNoticeBody}
+              </p>
             </div>
           </section>
         </aside>

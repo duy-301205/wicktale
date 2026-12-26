@@ -1,15 +1,20 @@
 "use client";
 
 import { useAuthStore } from "@/features/auth";
+import type { MockStory } from "@/features/stories";
 import { DashboardView } from "./DashboardView";
 import { LandingPageView } from "./LandingPageView";
 
-export function HomeEntry() {
+export function HomeEntry({
+  featured,
+}: {
+  featured: readonly MockStory[] | null;
+}) {
   const { user, hasHydrated } = useAuthStore();
 
   if (hasHydrated && user) {
-    return <DashboardView user={user} />;
+    return <DashboardView key={user.id} user={user} featured={featured} />;
   }
 
-  return <LandingPageView />;
+  return <LandingPageView featured={featured} />;
 }

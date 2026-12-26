@@ -188,28 +188,82 @@ def test_reading_workflow(session: Session, monkeypatch: pytest.MonkeyPatch) -> 
             == []
         )
         assert client.get(progress_path).json()["position_seconds"] == 3
+        stats_path = "/v1/me/reading-stats"
+        listening_id = uuid4()
+        listening_path = f"/v1/me/listening-sessions/{listening_id}"
+        assert client.get(stats_path).json() == {
+            "reading_count": 1,
+            "completed_count": 0,
+            "listening_seconds": 0,
+        }
+        for elapsed in (1000, 4500, 4500, 3000):
+            assert (
+                client.put(listening_path, json={"elapsed_ms": elapsed}).status_code
+                == 204
+            )
+        assert client.put(listening_path, json={"elapsed_ms": -1}).status_code == 422
+        assert (
+            client.put(progress_path, json={**progress, "completed": True}).status_code
+            == 200
+        )
+        assert client.get(stats_path).json() == {
+            "reading_count": 0,
+            "completed_count": 1,
+            "listening_seconds": 4,
+        }
 
         comment_list = f"{story_path}/comments"
         comment = client.post(
             comment_list, json={"content": "Một bình luận thử nghiệm."}
         )
         assert comment.status_code == 201
-        comment_path = f"{comment_list}/{comment.json()['id']}"
+        comment_id = comment.json()["id"]
+        comment_path = f"{comment_list}/{comment_id}"
+        moderation = f"/v1/admin/comments/{comment_id}"
+        assert comment.json()["author_id"] == str(reader.id)
         assert (
             client.patch(comment_path, json={"content": "Đã sửa."}).status_code == 200
         )
 
         app.dependency_overrides[authenticated_user] = lambda: other
+        assert client.get(stats_path).json() == {
+            "reading_count": 0,
+            "completed_count": 0,
+            "listening_seconds": 0,
+        }
         assert client.get(progress_path).status_code == 404
         assert client.get("/v1/me/library").json()["items"] == []
         assert (
             client.patch(comment_path, json={"content": "Sửa hộ."}).status_code == 403
         )
         assert client.delete(comment_path).status_code == 403
+        assert client.get("/v1/admin/comments").status_code == 403
+        assert (
+            client.patch(f"{moderation}/visibility", json={"hidden": True}).status_code
+            == 403
+        )
 
         app.dependency_overrides[authenticated_user] = lambda: admin
-        assert client.delete(comment_path).status_code == 204
+        assert (
+            client.patch(f"{moderation}/visibility", json={"hidden": True}).status_code
+            == 204
+        )
         assert client.get(comment_list).json()["items"] == []
+        hidden = client.get("/v1/admin/comments?hidden=true").json()["items"]
+        assert any(
+            item["id"] == comment_id and item["story_slug"] == slug for item in hidden
+        )
+        app.dependency_overrides[authenticated_user] = lambda: reader
+        assert (
+            client.patch(comment_path, json={"content": "Sửa khi bị ẩn."}).status_code
+            == 404
+        )
+        app.dependency_overrides[authenticated_user] = lambda: admin
+        assert (
+            client.patch(f"{moderation}/visibility", json={"hidden": False}).status_code
+            == 204
+        )
+        assert client.get(comment_list).json()["items"][0]["id"] == comment_id
         assert (
             client.put(
                 f"{story_admin}/publication", json={"published": False}
@@ -217,5 +271,7 @@ def test_reading_workflow(session: Session, monkeypatch: pytest.MonkeyPatch) -> 
             == 200
         )
         assert client.get(media_path).status_code == 404
+        assert client.delete(moderation).status_code == 204
+        assert client.delete(moderation).status_code == 404
     finally:
         r2_signer.cache_clear()

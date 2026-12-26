@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadCatalog, StoryCover } from "@/features/stories";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { BookOpen, Eye, MessageSquare, Search } from "lucide-react";
 import {
   GENRE_FILTERS,
@@ -11,6 +12,15 @@ import {
 } from "../data/catalogStories";
 
 export function DiscoverView() {
+  const router = useRouter();
+  const search = useSearchParams();
+  const requestedMood = search.get("mood");
+  const mood =
+    requestedMood === "folk" ||
+    requestedMood === "noir" ||
+    requestedMood === "horror"
+      ? requestedMood
+      : null;
   const [selectedGenre, setSelectedGenre] = useState<GenreCategory>("all");
   const [query, setQuery] = useState("");
   const [catalog, setCatalog] = useState<ReturnType<typeof getCatalogStories>>(
@@ -42,13 +52,14 @@ export function DiscoverView() {
         story.author.toLowerCase().includes(normalizedQuery) ||
         story.summary.toLowerCase().includes(normalizedQuery);
 
-      return matchGenre && matchQuery;
+      return matchGenre && matchQuery && (!mood || story.mood === mood);
     });
-  }, [catalog, query, selectedGenre]);
+  }, [catalog, mood, query, selectedGenre]);
 
   const handleResetFilters = () => {
     setSelectedGenre("all");
     setQuery("");
+    if (mood) router.replace("/kham-pha", { scroll: false });
   };
 
   return (
@@ -113,7 +124,7 @@ export function DiscoverView() {
           <strong className="text-ink">{filteredStories.length}</strong> tác
           phẩm
         </span>
-        {(selectedGenre !== "all" || query) && (
+        {(selectedGenre !== "all" || query || mood) && (
           <button
             type="button"
             onClick={handleResetFilters}

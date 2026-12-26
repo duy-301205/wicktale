@@ -2,6 +2,7 @@ import {
   getAllMockStories,
   type GenreId,
   type MockStory,
+  type StoryMood,
 } from "@/features/stories";
 
 export type GenreCategory = "all" | GenreId;
@@ -23,6 +24,7 @@ export interface CatalogStory {
   readonly author: string;
   readonly genreId: GenreId;
   readonly genreLabel: string;
+  readonly mood: StoryMood;
   readonly rightsLabel: string;
   readonly chapterCountLabel: string;
   readonly durationLabel: string;
@@ -43,6 +45,7 @@ export function getCatalogStories(
     author: story.author,
     genreId: story.genreId,
     genreLabel: story.genreLabel,
+    mood: story.mood,
     rightsLabel: story.rightsLabel,
     chapterCountLabel: story.fromApi ? "" : `${story.chapters.length} chương`,
     durationLabel: story.fromApi ? "" : story.totalDurationLabel,
