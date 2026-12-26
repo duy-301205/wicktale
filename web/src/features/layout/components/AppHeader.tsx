@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Lamp, Menu, Search, X } from "lucide-react";
+import { ArrowLeft, Lamp, Menu, X } from "lucide-react";
 import { UserMenu, useAuthStore } from "@/features/auth";
 import { MAIN_NAV_ITEMS, SITE_COPY } from "../constants/navigation";
 import { SiteThemeSwitcher } from "./SiteThemeSwitcher";
@@ -107,25 +107,8 @@ export function AppHeader() {
           })}
         </nav>
 
-        {/* Tìm kiếm & Tài khoản */}
+        {/* Tiện ích & Tài khoản */}
         <div className="flex items-center gap-2">
-          <form
-            role="search"
-            onSubmit={(event) => event.preventDefault()}
-            className="relative hidden xl:block"
-          >
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-muted"
-            />
-            <input
-              type="search"
-              aria-label={SITE_COPY.searchAriaLabel}
-              placeholder={SITE_COPY.searchPlaceholder}
-              className="h-11 w-56 rounded-pill border border-line bg-surface-elevated pr-4 pl-10 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-line-strong focus:outline-none"
-            />
-          </form>
-
           <SiteThemeSwitcher />
 
           {hasHydrated && user ? (
@@ -172,23 +155,6 @@ export function AppHeader() {
       {/* Menu xổ xuống trên Mobile */}
       {mobileMenuOpen && (
         <div className="border-t border-line bg-surface px-4 py-3 md:hidden">
-          <form
-            role="search"
-            onSubmit={(event) => event.preventDefault()}
-            className="relative mb-3"
-          >
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-muted"
-            />
-            <input
-              type="search"
-              aria-label={SITE_COPY.searchAriaLabel}
-              placeholder={SITE_COPY.searchPlaceholder}
-              className="h-11 w-full rounded-pill border border-line bg-surface-elevated pr-4 pl-10 text-sm text-ink placeholder:text-ink-muted focus:border-line-strong focus:outline-none"
-            />
-          </form>
-
           <nav aria-label="Điều hướng di động" className="flex flex-col gap-1">
             {MAIN_NAV_ITEMS.map((item) => {
               const isActive =

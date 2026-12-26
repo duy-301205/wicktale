@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -10,7 +11,10 @@ import {
   Lock,
   Pause,
   Play,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
+import { useAmbientStore } from "@/features/ambient";
 import { useAuthStore } from "@/features/auth";
 import { WicktaleLoader } from "@/features/layout";
 import { usePlayerStore } from "@/features/player";
@@ -39,6 +43,8 @@ function formatSeconds(totalSeconds: number): string {
 export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
   const { user, hasHydrated } = useAuthStore();
   const { currentTrack, isPlaying, selectTrack, togglePlay } = usePlayerStore();
+  const { isEnabled: isAmbientEnabled, toggleEnabled: toggleAmbient } =
+    useAmbientStore();
 
   const [fontFamily, setFontFamily] = useState<ReaderFont>("serif");
   const [fontSize, setFontSize] = useState<ReaderSize>("md");
@@ -95,6 +101,16 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
     currentTrack?.chapterTitle === chapter.title;
   const isChapterPlaying = isSameTrack && isPlaying;
 
+  // Tiến độ đọc trong chương dựa trên đoạn đang chọn
+  const activeSegmentIndex = Math.max(
+    0,
+    chapter.segments.findIndex((segment) => segment.id === activeSegmentId)
+  );
+  const readingProgress =
+    chapter.segments.length > 0
+      ? Math.round(((activeSegmentIndex + 1) / chapter.segments.length) * 100)
+      : 0;
+
   const handleToggleAudio = () => {
     if (isSameTrack) {
       togglePlay();
@@ -111,180 +127,303 @@ export function StoryReaderView({ story, chapter }: StoryReaderViewProps) {
     });
   };
 
-  return (
-    <div className="rounded-lg border border-line bg-surface text-ink shadow-[var(--shadow-soft)] transition-colors duration-300">
-      {/* Thanh công cụ đọc */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
-        <Link
-          href={`/truyen/${story.slug}`}
-          className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-page px-3.5 text-xs font-semibold text-ink transition-colors hover:border-line-strong"
-        >
-          <ArrowLeft className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
-          <span>Chi tiết truyện</span>
-        </Link>
+  // Khi đang nghe, hai lề mờ dịu xuống để tập trung vào chữ
+  const marginFocusClass = isChapterPlaying
+    ? "opacity-35 hover:opacity-100 focus-within:opacity-100"
+    : "opacity-95";
 
-        {/* Tùy chỉnh nhanh: Font, Cỡ chữ & Nghe đồng bộ */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="Chọn kiểu chữ"
-            className="flex items-center gap-1 rounded-pill border border-line bg-page p-1"
-          >
-            <button
-              type="button"
-              onClick={() => setFontFamily("serif")}
-              aria-pressed={fontFamily === "serif"}
-              className={`min-h-[34px] rounded-pill px-3 text-xs font-medium ${
-                fontFamily === "serif"
-                  ? "bg-sage-soft font-semibold text-ink"
-                  : "text-ink-secondary hover:text-ink"
-              }`}
-            >
-              Có chân
-            </button>
-            <button
-              type="button"
-              onClick={() => setFontFamily("sans")}
-              aria-pressed={fontFamily === "sans"}
-              className={`min-h-[34px] rounded-pill px-3 text-xs font-medium ${
-                fontFamily === "sans"
-                  ? "bg-sage-soft font-semibold text-ink"
-                  : "text-ink-secondary hover:text-ink"
-              }`}
-            >
-              Hiện đại
-            </button>
+  return (
+    <div className="mx-auto grid items-start gap-8 xl:grid-cols-[10rem_minmax(0,47.5rem)_13rem] xl:justify-center">
+      {/* Lề trái: Mục lục mảnh & vạch tiến độ (ẩn trên màn hình hẹp) */}
+      <aside
+        aria-label="Mục lục chương"
+        className={`hidden transition-opacity duration-300 xl:sticky xl:top-[calc(var(--header-height)+1.75rem)] xl:block ${marginFocusClass}`}
+      >
+        <div className="space-y-4 py-2">
+          <div className="space-y-1.5">
+            <p className="font-mono text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+              Mục lục
+            </p>
+            {/* Vạch tiến độ mảnh trong chương */}
+            <div className="h-1 w-20 overflow-hidden rounded-pill bg-subtle">
+              <div
+                className="h-full rounded-pill bg-sage-track transition-all duration-300"
+                style={{ width: `${readingProgress}%` }}
+              />
+            </div>
           </div>
 
-          <div
-            role="group"
-            aria-label="Chọn cỡ chữ"
-            className="flex items-center gap-1 rounded-pill border border-line bg-page p-1"
+          <nav aria-label="Chuyển nhanh chương">
+            <ul className="space-y-2 border-l border-line pl-3">
+              {story.chapters.map((item, index) => {
+                const isCurrent = item.slug === chapter.slug;
+                const isPassed = currentIndex > index;
+
+                return (
+                  <li key={item.id} className="group relative">
+                    <Link
+                      href={`/doc/${story.slug}/${item.slug}`}
+                      aria-current={isCurrent ? "page" : undefined}
+                      className={`inline-flex min-h-[36px] items-center gap-2 rounded-pill px-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
+                        isCurrent
+                          ? "bg-sage-soft font-bold text-ink"
+                          : "font-medium text-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          isCurrent
+                            ? "bg-lantern"
+                            : isPassed
+                              ? "bg-sage-track"
+                              : "bg-line-strong"
+                        }`}
+                      />
+                      <span className="whitespace-nowrap">
+                        Chương {item.number}
+                      </span>
+                    </Link>
+
+                    {/* Rê chuột hoặc focus mới hiện tên chương đầy đủ */}
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute top-1/2 left-full z-30 ml-2 w-48 -translate-y-1/2 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink opacity-0 shadow-[var(--shadow-soft)] transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                    >
+                      {item.title}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
+      </aside>
+
+      {/* Ở giữa: Tờ sách (~760px) */}
+      <div className="mx-auto w-full max-w-[47.5rem] rounded-lg border border-line bg-surface text-ink shadow-[var(--shadow-soft)] transition-colors duration-300">
+        {/* Thanh công cụ đọc */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
+          <Link
+            href={`/truyen/${story.slug}`}
+            className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-page px-3.5 text-xs font-semibold text-ink transition-colors hover:border-line-strong"
           >
-            {(["sm", "md", "lg"] as const).map((size) => (
+            <ArrowLeft className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
+            <span>Chi tiết truyện</span>
+          </Link>
+
+          {/* Tùy chỉnh nhanh: Font, Cỡ chữ & Nghe đồng bộ */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Chọn kiểu chữ"
+              className="flex items-center gap-1 rounded-pill border border-line bg-page p-1"
+            >
               <button
-                key={size}
                 type="button"
-                onClick={() => setFontSize(size)}
-                aria-pressed={fontSize === size}
-                className={`min-h-[34px] rounded-pill px-2.5 text-xs font-semibold uppercase ${
-                  fontSize === size
-                    ? "bg-sage-soft text-ink"
+                onClick={() => setFontFamily("serif")}
+                aria-pressed={fontFamily === "serif"}
+                className={`min-h-[34px] rounded-pill px-3 text-xs font-medium ${
+                  fontFamily === "serif"
+                    ? "bg-sage-soft font-semibold text-ink"
                     : "text-ink-secondary hover:text-ink"
                 }`}
               >
-                {size === "sm" ? "A-" : size === "md" ? "A" : "A+"}
+                Có chân
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => setFontFamily("sans")}
+                aria-pressed={fontFamily === "sans"}
+                className={`min-h-[34px] rounded-pill px-3 text-xs font-medium ${
+                  fontFamily === "sans"
+                    ? "bg-sage-soft font-semibold text-ink"
+                    : "text-ink-secondary hover:text-ink"
+                }`}
+              >
+                Hiện đại
+              </button>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Chọn cỡ chữ"
+              className="flex items-center gap-1 rounded-pill border border-line bg-page p-1"
+            >
+              {(["sm", "md", "lg"] as const).map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => setFontSize(size)}
+                  aria-pressed={fontSize === size}
+                  className={`min-h-[34px] rounded-pill px-2.5 text-xs font-semibold uppercase ${
+                    fontSize === size
+                      ? "bg-sage-soft text-ink"
+                      : "text-ink-secondary hover:text-ink"
+                  }`}
+                >
+                  {size === "sm" ? "A-" : size === "md" ? "A" : "A+"}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleToggleAudio}
+              className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-lantern px-4 text-xs font-bold text-on-accent shadow-xs transition-colors hover:bg-lantern-hover"
+            >
+              {isChapterPlaying ? (
+                <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+              )}
+              <span>{isChapterPlaying ? "Đang nghe" : "Nghe đồng bộ"}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Vùng văn bản đọc căn giữa */}
+        <article className="mx-auto max-w-[65ch] px-5 py-9 sm:px-8 sm:py-11">
+          <header className="border-b border-line pb-6">
+            <p className="text-xs font-semibold tracking-wide text-sage uppercase">
+              {story.title}
+            </p>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              {chapter.title}
+            </h1>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink-secondary">
+              <span className="inline-flex items-center gap-1.5">
+                <Headphones
+                  className="h-3.5 w-3.5 text-sage"
+                  aria-hidden="true"
+                />
+                <span>
+                  {chapter.isSyntheticVoice ? "Giọng tổng hợp" : "Giọng thu"} •{" "}
+                  {chapter.voice}
+                </span>
+              </span>
+              <span className="font-mono tabular-nums">
+                {chapter.durationLabel}
+              </span>
+            </div>
+            <p className="mt-3 text-xs text-ink-muted">
+              Mẹo: Bấm vào từng đoạn văn để đánh dấu hoặc nhảy tới mốc thời gian
+              tương ứng.
+            </p>
+          </header>
+
+          <div
+            className={`mt-8 space-y-4 ${
+              fontFamily === "serif" ? "font-serif" : "font-sans"
+            } ${SIZE_CLASSES[fontSize]}`}
+          >
+            {chapter.segments.map((segment) => {
+              const isActive = activeSegmentId === segment.id;
+              return (
+                <button
+                  key={segment.id}
+                  type="button"
+                  onClick={() => setActiveSegmentId(segment.id)}
+                  className={`block w-full rounded-md border-l-2 px-4 py-3 text-left transition-colors ${
+                    isActive
+                      ? "border-lantern bg-lantern-soft/35 text-ink"
+                      : "border-transparent text-ink-secondary hover:bg-page/70 hover:text-ink"
+                  }`}
+                >
+                  <span>{segment.text}</span>
+                  {isActive && (
+                    <span className="mt-1.5 block font-mono text-[11px] text-ink-muted tabular-nums">
+                      Mốc audio: {formatSeconds(segment.startTime)} –{" "}
+                      {formatSeconds(segment.endTime)}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Điều hướng chương trước / chương sau */}
+          <nav
+            aria-label="Điều hướng chương"
+            className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6"
+          >
+            {prevChapter ? (
+              <Link
+                href={`/doc/${story.slug}/${prevChapter.slug}`}
+                className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink transition-colors hover:border-line-strong"
+              >
+                <ChevronLeft className="h-4 w-4 text-sage" aria-hidden="true" />
+                <span>{prevChapter.title}</span>
+              </Link>
+            ) : (
+              <span />
+            )}
+
+            {nextChapter ? (
+              <Link
+                href={`/doc/${story.slug}/${nextChapter.slug}`}
+                className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-sage-soft px-4 text-xs font-semibold text-ink transition-colors hover:opacity-90"
+              >
+                <span>{nextChapter.title}</span>
+                <ChevronRight
+                  className="h-4 w-4 text-sage"
+                  aria-hidden="true"
+                />
+              </Link>
+            ) : (
+              <Link
+                href={`/truyen/${story.slug}`}
+                className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink"
+              >
+                <span>Hoàn thành • Về trang truyện</span>
+              </Link>
+            )}
+          </nav>
+        </article>
+      </div>
+
+      {/* Lề phải: Khung tranh nhỏ theo cảnh truyện & nút âm thanh nền (ẩn trên màn hình hẹp) */}
+      <aside
+        aria-label="Cảnh truyện và âm thanh nền"
+        className={`hidden transition-opacity duration-300 xl:sticky xl:top-[calc(var(--header-height)+1.75rem)] xl:block ${marginFocusClass}`}
+      >
+        <div className="space-y-3 rounded-lg border border-line bg-surface/85 p-3 shadow-[var(--shadow-soft)]">
+          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-md border border-line bg-sage-soft">
+            <Image
+              src={story.coverUrl}
+              alt={`Khung cảnh truyện ${story.title}`}
+              fill
+              sizes="184px"
+              className="object-cover"
+            />
+          </div>
+
+          <div className="space-y-0.5 px-0.5">
+            <p className="truncate text-xs font-bold text-ink">{story.title}</p>
+            <p className="text-[11px] text-ink-secondary">{story.genreLabel}</p>
           </div>
 
           <button
             type="button"
-            onClick={handleToggleAudio}
-            className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-lantern px-4 text-xs font-bold text-on-accent shadow-xs transition-colors hover:bg-lantern-hover"
+            onClick={toggleAmbient}
+            aria-pressed={isAmbientEnabled}
+            className={`flex min-h-[var(--touch-min)] w-full items-center justify-center gap-2 rounded-pill border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
+              isAmbientEnabled
+                ? "border-sage bg-sage-soft text-ink"
+                : "border-line bg-page text-ink-secondary hover:border-line-strong hover:text-ink"
+            }`}
           >
-            {isChapterPlaying ? (
-              <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+            {isAmbientEnabled ? (
+              <Volume2 className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
             ) : (
-              <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+              <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span>{isChapterPlaying ? "Đang nghe" : "Nghe đồng bộ"}</span>
+            <span>
+              {isAmbientEnabled ? "Đang bật nền" : "Âm thanh nền"}
+            </span>
           </button>
         </div>
-      </div>
-
-      {/* Vùng văn bản đọc căn giữa */}
-      <article className="mx-auto max-w-[68ch] px-5 py-10 sm:px-8 sm:py-12">
-        <header className="border-b border-line pb-6">
-          <p className="text-xs font-semibold tracking-wide text-sage uppercase">
-            {story.title}
-          </p>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            {chapter.title}
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink-secondary">
-            <span className="inline-flex items-center gap-1.5">
-              <Headphones className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
-              <span>
-                {chapter.isSyntheticVoice ? "Giọng tổng hợp" : "Giọng thu"} •{" "}
-                {chapter.voice}
-              </span>
-            </span>
-            <span className="font-mono tabular-nums">
-              {chapter.durationLabel}
-            </span>
-          </div>
-          <p className="mt-3 text-xs text-ink-muted">
-            Mẹo: Bấm vào từng đoạn văn để đánh dấu hoặc nhảy tới mốc thời gian
-            tương ứng.
-          </p>
-        </header>
-
-        <div
-          className={`mt-8 space-y-4 ${
-            fontFamily === "serif" ? "font-serif" : "font-sans"
-          } ${SIZE_CLASSES[fontSize]}`}
-        >
-          {chapter.segments.map((segment) => {
-            const isActive = activeSegmentId === segment.id;
-            return (
-              <button
-                key={segment.id}
-                type="button"
-                onClick={() => setActiveSegmentId(segment.id)}
-                className={`block w-full rounded-md border-l-2 px-4 py-3 text-left transition-colors ${
-                  isActive
-                    ? "border-lantern bg-lantern-soft/35 text-ink"
-                    : "border-transparent text-ink-secondary hover:bg-page/70 hover:text-ink"
-                }`}
-              >
-                <span>{segment.text}</span>
-                {isActive && (
-                  <span className="mt-1.5 block font-mono text-[11px] text-ink-muted tabular-nums">
-                    Mốc audio: {formatSeconds(segment.startTime)} –{" "}
-                    {formatSeconds(segment.endTime)}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Điều hướng chương trước / chương sau */}
-        <nav
-          aria-label="Điều hướng chương"
-          className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6"
-        >
-          {prevChapter ? (
-            <Link
-              href={`/doc/${story.slug}/${prevChapter.slug}`}
-              className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink transition-colors hover:border-line-strong"
-            >
-              <ChevronLeft className="h-4 w-4 text-sage" aria-hidden="true" />
-              <span>{prevChapter.title}</span>
-            </Link>
-          ) : (
-            <span />
-          )}
-
-          {nextChapter ? (
-            <Link
-              href={`/doc/${story.slug}/${nextChapter.slug}`}
-              className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-sage-soft px-4 text-xs font-semibold text-ink transition-colors hover:opacity-90"
-            >
-              <span>{nextChapter.title}</span>
-              <ChevronRight className="h-4 w-4 text-sage" aria-hidden="true" />
-            </Link>
-          ) : (
-            <Link
-              href={`/truyen/${story.slug}`}
-              className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink"
-            >
-              <span>Hoàn thành • Về trang truyện</span>
-            </Link>
-          )}
-        </nav>
-      </article>
+      </aside>
     </div>
   );
 }

@@ -103,6 +103,28 @@
   --shadow-float: 0 14px 36px -8px rgba(0, 0, 0, 0.48);
 }
 
+[data-site-theme="midnight"] {
+  --bg-page: #0a141a;
+  --bg-surface: #101d24;
+  --bg-surface-elevated: rgba(16, 29, 36, 0.94);
+  --bg-subtle: #172831;
+  --bg-glass: rgba(16, 29, 36, 0.88);
+  --text-primary: #eef2f0;
+  --text-secondary: #9eb0b8;
+  --text-muted: #768a94;
+  --text-on-accent: #0a141a;
+  --accent-primary: #e2b76d;
+  --accent-primary-hover: #cfa154;
+  --accent-primary-soft: rgba(226, 183, 109, 0.22);
+  --accent-secondary: #7ea398;
+  --accent-secondary-soft: rgba(126, 163, 152, 0.2);
+  --accent-track: #6d9489;
+  --border-subtle: rgba(158, 176, 184, 0.18);
+  --border-strong: rgba(158, 176, 184, 0.34);
+  --shadow-soft: 0 8px 28px -8px rgba(0, 0, 0, 0.45);
+  --shadow-float: 0 14px 36px -8px rgba(0, 0, 0, 0.6);
+}
+
 /* Mood tokens: mở rộng mood mới chỉ cần thêm block [data-mood] tại đây */
 [data-mood="folk"] {
   --bg-page: #f3f6ec;
@@ -273,6 +295,20 @@ body {
       ellipse 55% 40% at 88% 0%,
       rgba(217, 165, 91, 0.14),
       transparent 68%
+    );
+}
+
+[data-site-theme="midnight"] .ghibli-ambient-bg {
+  background-image:
+    radial-gradient(
+      ellipse 55% 38% at 14% 0%,
+      rgba(126, 163, 152, 0.1),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 55% 38% at 86% 0%,
+      rgba(226, 183, 109, 0.1),
+      transparent 70%
     );
 }
 
