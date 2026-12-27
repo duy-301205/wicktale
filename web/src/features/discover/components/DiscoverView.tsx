@@ -192,7 +192,7 @@ export function DiscoverView() {
                   alt={`Bìa truyện ${story.title}`}
                   fill
                   sizes="80px"
-                  className="object-cover transition-transform duration-300 group-hover:scale-105"
+                  className="object-contain"
                 />
               </div>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import selectStyles from "@/styles/selectPicker.module.css";
 import { adminRequest, object, text } from "../utils/adminApi";
 import { sha256Hex, upload } from "../utils/publishStory";
 
@@ -136,7 +137,7 @@ export function AdminMoodAudioView() {
         <label className="grid gap-1">
           Mood
           <select
-            className={control}
+            className={`${selectStyles.filter} ${control}`}
             value={mood}
             disabled={busy}
             onChange={(event) => {

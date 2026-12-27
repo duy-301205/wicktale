@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/features/auth";
+import selectStyles from "@/styles/selectPicker.module.css";
 import { adminRequest, object, text } from "../utils/adminApi";
 
 const path = "/v1/admin/users";
@@ -152,7 +153,7 @@ export function AdminAccountsView() {
                     </p>
                   </div>
                   <select
-                    className={control}
+                    className={`${selectStyles.filter} ${control}`}
                     aria-label={`Quyền của ${account.email}`}
                     disabled={saving || ownAccount}
                     value={account.role}

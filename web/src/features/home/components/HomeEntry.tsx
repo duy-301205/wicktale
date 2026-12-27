@@ -13,7 +13,13 @@ export function HomeEntry({
   const { user, hasHydrated } = useAuthStore();
 
   if (hasHydrated && user) {
-    return <DashboardView key={user.id} user={user} featured={featured} />;
+    return (
+      <DashboardView
+        key={user.id}
+        user={user}
+        featured={featured?.slice(0, 3) ?? null}
+      />
+    );
   }
 
   return <LandingPageView featured={featured} />;

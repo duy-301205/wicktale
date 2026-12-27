@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { StoryCover, type MockStory } from "@/features/stories";
+import type { MockStory } from "@/features/stories";
+import { RecentStoriesCarousel } from "./RecentStoriesCarousel";
 import { HOME_COPY } from "../data/homeCopy";
 
 export function HeroShowcase({
@@ -33,42 +34,13 @@ export function HeroShowcase({
         </div>
       </div>
 
-      {/* Dải 3 bìa tác phẩm nổi bật ngay trong màn hình đầu */}
-      <div className="grid gap-6 sm:grid-cols-3">
-        {featured?.map((story, index) => (
-          <Link
-            key={story.id}
-            href={`/truyen/${story.slug}`}
-            className="group block space-y-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lantern"
-          >
-            <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--shadow-soft)] transition-transform duration-200 ease-out group-hover:-translate-y-1">
-              <StoryCover
-                slug={story.slug}
-                src={story.coverUrl}
-                alt={`Bìa truyện ${story.title}`}
-                fill
-                priority={index === 0}
-                sizes="(max-width: 640px) 100vw, 33vw"
-                className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-              />
-            </div>
-
-            <div className="space-y-1 px-0.5">
-              <h2 className="text-base font-bold leading-snug text-ink group-hover:text-sage">
-                {story.title}
-              </h2>
-              <p className="text-sm text-ink-secondary">
-                {story.genreLabel} · {story.author}
-              </p>
-            </div>
-          </Link>
-        ))}
-        {(!featured || featured.length === 0) && (
-          <p className="sm:col-span-3 text-center text-sm text-ink-secondary">
-            {featured ? HOME_COPY.emptyCatalog : HOME_COPY.catalogFailed}
-          </p>
-        )}
-      </div>
+      {featured?.length ? (
+        <RecentStoriesCarousel stories={featured} />
+      ) : (
+        <p className="text-center text-sm text-ink-secondary">
+          {featured ? HOME_COPY.emptyCatalog : HOME_COPY.catalogFailed}
+        </p>
+      )}
     </section>
   );
 }

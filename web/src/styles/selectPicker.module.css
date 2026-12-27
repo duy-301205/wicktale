@@ -14,11 +14,13 @@
   }
 
   .filter::picker(select) {
-    inline-size: anchor-size(width);
-    min-inline-size: 0;
+    inline-size: max-content;
+    min-inline-size: anchor-size(width);
+    max-inline-size: calc(100dvi - 2rem);
     max-block-size: min(22rem, 55dvh);
     margin-block: 0.375rem;
     padding: 0.375rem;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     border: 1px solid var(--border-subtle);
@@ -41,6 +43,8 @@
     min-block-size: var(--touch-min);
     padding-inline: 0.625rem;
     border-radius: var(--radius-sm);
+    white-space: normal;
+    overflow-wrap: anywhere;
     cursor: pointer;
   }
 

@@ -166,7 +166,7 @@ export async function loadCatalog(signal: AbortSignal): Promise<MockStory[]> {
 export async function loadRecentStories(
   signal: AbortSignal,
 ): Promise<MockStory[]> {
-  const page = record(await storyRequest("/v1/stories?limit=3", signal));
+  const page = record(await storyRequest("/v1/stories?limit=7", signal));
   if (!Array.isArray(page.items)) throw new Error("Invalid story page");
   return page.items.map((row) => parseStory(row));
 }

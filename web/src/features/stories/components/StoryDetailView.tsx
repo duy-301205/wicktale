@@ -92,7 +92,7 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
               fill
               priority
               sizes="208px"
-              className="object-cover"
+              className="object-contain"
             />
           </div>
 
