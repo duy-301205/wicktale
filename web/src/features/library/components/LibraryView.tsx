@@ -192,7 +192,7 @@ export function LibraryView() {
           </Link>
         </section>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visibleStories.map(({ story, chapter, progress, saved }) => {
             const progressPercent = progress?.completed
               ? 100
@@ -209,10 +209,10 @@ export function LibraryView() {
                   )
                 : 0;
             const primaryLabel = progress?.completed
-              ? "??c l?i"
+              ? "Đọc lại"
               : progress && chapter
-                ? "??c & nghe ti?p"
-                : "M? truy?n";
+                ? "Đọc & nghe tiếp"
+                : "Mở truyện";
             const href =
               chapter && !progress?.completed
                 ? `/doc/${story.slug}/${chapter.slug}`
@@ -249,7 +249,7 @@ export function LibraryView() {
                       {story.title}
                     </h2>
                     <p className="line-clamp-1 text-xs font-medium text-ink-secondary">
-                      {chapter?.title ?? "?? l?u v?o t? s?ch"}
+                      {chapter?.title ?? "Đã lưu vào tủ sách"}
                     </p>
                     <p className="text-[11px] text-ink-muted">
                       {story.rightsLabel}
@@ -287,8 +287,8 @@ export function LibraryView() {
                         type="button"
                         disabled={removing !== undefined}
                         onClick={() => handleRemoveStory(story.slug)}
-                        aria-label={`B? l?u ${story.title}`}
-                        title="B? l?u"
+                        aria-label={`Bỏ lưu ${story.title}`}
+                        title="Bỏ lưu"
                         className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-pill border border-line bg-page text-ink-secondary transition-colors hover:border-line-strong hover:text-ink disabled:cursor-wait"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
