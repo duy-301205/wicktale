@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Feather, MoonStar, Trees } from "lucide-react";
+import { ArrowRight, BookOpen, Feather, MoonStar, Trees } from "lucide-react";
 import type { GenreId } from "@/features/stories";
 import { HOME_COPY, type GenreCategoryCard } from "../data/homeCopy";
 
@@ -15,9 +15,12 @@ function getGenreIcon(genreId: GenreId) {
       return Trees;
     case "trinh-tham":
     case "hien-thuc":
+    case "hien-thuc-xa-hoi":
       return MoonStar;
     case "tam-ly":
       return Feather;
+    default:
+      return BookOpen;
   }
 }
 

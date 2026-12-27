@@ -107,6 +107,8 @@ export async function publishStory(
     author: draft.author.trim(),
     mood: draft.mood,
     genre_id: draft.genreId.trim() || "doi-thuong",
+    format: draft.format,
+    origin: draft.origin,
     summary: draft.summary.trim() || (firstParagraphs[0]?.slice(0, 350) ?? ""),
     rights_type: draft.rightsType,
     source_note: draft.sourceNote.trim(),

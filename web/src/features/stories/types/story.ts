@@ -1,9 +1,9 @@
+import type { GenreId, StoryClassification } from "./classification";
+export type { GenreId } from "./classification";
+
 export type StoryMood = "folk" | "noir" | "horror";
 
 export type RightsType = "public_domain" | "original" | "licensed";
-
-export type GenreId =
-  "co-tich" | "dan-gian" | "doi-thuong" | "hien-thuc" | "trinh-tham" | "tam-ly";
 
 export interface SyncSegment {
   readonly id: string;
@@ -31,7 +31,7 @@ export interface StoryComment {
   readonly content: string;
 }
 
-export interface MockStory {
+export interface MockStory extends Partial<StoryClassification> {
   readonly fromApi?: boolean;
   readonly id: string;
   readonly slug: string;

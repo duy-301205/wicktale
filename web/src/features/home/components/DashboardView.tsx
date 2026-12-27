@@ -17,39 +17,25 @@ import { SleepTimerCard } from "./SleepTimerCard";
 
 type ReadingEntry = Awaited<ReturnType<typeof loadReadingQueue>>[number];
 
-function ResumeCard({
-  entry,
-  primary,
-}: {
-  entry: ReadingEntry;
-  primary: boolean;
-}) {
+function ResumeCard({ entry }: { entry: ReadingEntry }) {
   const { story, chapter, progress } = entry;
   const duration = chapter.durationSeconds;
   const seconds = Math.max(0, Math.min(duration, progress.positionSeconds));
   const percent = duration > 0 ? Math.round((seconds / duration) * 100) : null;
   return (
-    <article
-      className={`flex items-start gap-4 rounded-lg border border-line bg-surface shadow-[var(--shadow-soft)] ${primary ? "flex-col p-5 sm:flex-row sm:items-center sm:p-7" : "p-4"}`}
-    >
-      <div
-        className={`relative shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft ${primary ? "h-60 w-44" : "h-20 w-16"}`}
-      >
+    <article className="flex flex-col items-start gap-4 rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)] sm:flex-row sm:items-center sm:p-7">
+      <div className="relative h-60 w-44 shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft">
         <StoryCover
           slug={story.slug}
           src={story.coverUrl}
           alt={`Bìa truyện ${story.title}`}
           fill
-          sizes={primary ? "176px" : "64px"}
+          sizes="176px"
           className="object-cover"
         />
       </div>
       <div className="min-w-0 flex-1 space-y-2">
-        <h3
-          className={`font-bold text-ink ${primary ? "text-xl" : "text-base"}`}
-        >
-          {story.title}
-        </h3>
+        <h3 className="text-xl font-bold text-ink">{story.title}</h3>
         <p className="text-sm text-ink-secondary">{chapter.title}</p>
         <p className="text-xs text-ink-muted">
           {story.rightsLabel}
@@ -185,9 +171,7 @@ export function DashboardView({
                 </div>
                 <Link
                   href={
-                    featured?.[0]
-                      ? `/truyen/${featured[0].slug}`
-                      : "/kham-pha"
+                    featured?.[0] ? `/truyen/${featured[0].slug}` : "/kham-pha"
                   }
                   className="inline-flex min-h-[var(--touch-min)] shrink-0 items-center gap-2 rounded-pill bg-lantern px-5 text-xs font-bold text-on-accent shadow-xs transition-colors hover:bg-lantern-hover"
                 >
@@ -198,20 +182,7 @@ export function DashboardView({
                 </Link>
               </div>
             ) : (
-              <>
-                <ResumeCard entry={entries[0]} primary />
-                {entries.length > 1 && (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {entries.slice(1).map((entry) => (
-                      <ResumeCard
-                        key={entry.story.id}
-                        entry={entry}
-                        primary={false}
-                      />
-                    ))}
-                  </div>
-                )}
-              </>
+              <ResumeCard entry={entries[0]} />
             )}
           </section>
           <section className="space-y-4">
@@ -233,7 +204,7 @@ export function DashboardView({
                   <li key={story.id}>
                     <Link
                       href={`/truyen/${story.slug}`}
-                      className="flex min-h-[var(--touch-min)] items-center gap-3 rounded-lg border border-line bg-surface p-3 text-sm font-semibold text-ink hover:border-line-strong"
+                      className="flex h-full min-h-[var(--touch-min)] items-center gap-3 rounded-lg border border-line bg-surface p-3 hover:border-line-strong"
                     >
                       <div className="relative h-16 w-12 shrink-0 overflow-hidden rounded-sm bg-sage-soft">
                         <StoryCover
@@ -245,7 +216,17 @@ export function DashboardView({
                           className="object-cover"
                         />
                       </div>
-                      {story.title}
+                      <div className="min-w-0 space-y-0.5">
+                        <h3 className="line-clamp-2 text-sm font-semibold text-ink">
+                          {story.title}
+                        </h3>
+                        <p className="truncate text-xs text-ink-secondary">
+                          {story.author}
+                        </p>
+                        <p className="truncate text-xs text-ink-muted">
+                          {story.genreLabel}
+                        </p>
+                      </div>
                     </Link>
                   </li>
                 ))}

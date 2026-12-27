@@ -18,6 +18,7 @@ import {
 import { useAuthStore } from "@/features/auth";
 import { usePlayerStore } from "@/features/player";
 import type { MockStory, StoryChapter } from "../types/story";
+import { formatLabels, originLabels } from "../types/classification";
 import { StoryCommentsSection } from "./StoryCommentsSection";
 import { LiveStoryComments } from "./LiveStoryComments";
 import { StoryBookmarkButton } from "./StoryBookmarkButton";
@@ -98,7 +99,15 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
           {/* Thông tin & tóm tắt */}
           <div className="flex min-w-0 flex-1 flex-col gap-4">
             <p className="text-sm font-medium text-sage">
-              {story.genreLabel} · {story.rightsLabel} · Giọng đọc tổng hợp
+              {[
+                story.genreLabel,
+                story.format && formatLabels[story.format],
+                story.origin && originLabels[story.origin],
+                story.rightsLabel,
+                "Giọng đọc tổng hợp",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
 
             <div>
@@ -108,6 +117,15 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
               <p className="mt-1 text-sm font-medium text-ink-secondary">
                 Tác giả: <span className="text-ink">{story.author}</span>
               </p>
+              {(story.country ||
+                story.publicationYear ||
+                story.literaryPeriod) && (
+                <p className="mt-1 text-sm text-ink-secondary">
+                  {[story.country, story.publicationYear, story.literaryPeriod]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-4 text-xs text-ink-secondary">

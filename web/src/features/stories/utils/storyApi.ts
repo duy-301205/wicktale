@@ -1,5 +1,4 @@
 import type {
-  GenreId,
   MockStory,
   RightsType,
   StoryChapter,
@@ -8,15 +7,14 @@ import type {
 } from "../types/story";
 import { buildCoverUrl } from "./coverUrl";
 import { formatPlaybackTime } from "./syncUtils";
+import {
+  genreLabels,
+  legacyGenreLabels,
+  optionKey,
+  parseClassification,
+} from "../types/classification";
 
-const GENRES: Record<GenreId, string> = {
-  "co-tich": "Cổ tích",
-  "dan-gian": "Dân gian",
-  "doi-thuong": "Đời thường",
-  "hien-thuc": "Hiện thực",
-  "trinh-tham": "Trinh thám",
-  "tam-ly": "Tâm lý",
-};
+const GENRES = { ...genreLabels, ...legacyGenreLabels };
 const RIGHTS: Record<RightsType, string> = {
   original: "Tự biên soạn",
   public_domain: "Phạm vi công cộng",
@@ -123,9 +121,7 @@ export function parseStory(
 ): MockStory {
   const row = record(value);
   const genre = requiredText(row.genre_id);
-  const genreId = Object.hasOwn(GENRES, genre)
-    ? (genre as GenreId)
-    : "doi-thuong";
+  const genreId = optionKey(GENRES, genre) ?? "doi-thuong";
   const rights = requiredText(row.rights_type);
   if (!Object.hasOwn(RIGHTS, rights)) throw new Error("Invalid story rights");
   const rightsType = rights as RightsType;
@@ -137,6 +133,7 @@ export function parseStory(
       ? buildCoverUrl(coverBase, row.cover_key)
       : undefined;
   return {
+    ...parseClassification(row),
     id: String(number(row.id)),
     slug: requiredText(row.slug),
     title: requiredText(row.title),

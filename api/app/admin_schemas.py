@@ -2,6 +2,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.classification import StoryClassification
 from app.schemas import Mood, RightsType, SyncSegment
 
 Slug = Annotated[
@@ -10,7 +11,7 @@ Slug = Annotated[
 ObjectKey = Annotated[str, Field(min_length=1, max_length=1024)]
 
 
-class StoryWrite(BaseModel):
+class StoryWrite(StoryClassification):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     slug: Slug

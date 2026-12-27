@@ -81,9 +81,12 @@ def list_library(
         query = query.where(Progress.completed.is_(True))
     elif status == "reading":
         query = query.where(Progress.completed.is_(False))
-    query = query.order_by(
-        func.greatest(Progress.updated_at, Bookmark.created_at).desc(), Story.id.desc()
+    latest_activity = (
+        Progress.updated_at
+        if status == "reading"
+        else func.greatest(Progress.updated_at, Bookmark.created_at)
     )
+    query = query.order_by(latest_activity.desc(), Story.id.desc())
     return [
         (story, progress, saved, chapter)
         for story, progress, saved, chapter in session.execute(

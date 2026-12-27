@@ -4,6 +4,7 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from app.admin_schemas import ChapterWrite, StoryWrite
+from app.classification import StoryClassification
 from app.models import Chapter, Story
 
 
@@ -50,9 +51,8 @@ def save_story(
         story = Story(**payload.model_dump())
         session.add(story)
     else:
-        exclude = (
-            {"cover_key"} if "cover_key" not in payload.model_fields_set else set()
-        )
+        optional_updates = {"cover_key", *StoryClassification.model_fields}
+        exclude = optional_updates - payload.model_fields_set
         for name, value in payload.model_dump(exclude=exclude).items():
             setattr(story, name, value)
     touch_story(story, actor_name)

@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app.classification import StoryFormat, StoryOrigin
 from app.database import get_session
 from app.dependencies import Member
 from app.schemas import ChapterContent, ChapterSummary, Mood, Page, StorySummary
@@ -21,8 +22,12 @@ def stories(
     offset: Offset = 0,
     mood: Mood | None = None,
     genre_id: Annotated[str | None, Query(max_length=60)] = None,
+    format: StoryFormat | None = None,
+    origin: StoryOrigin | None = None,
 ) -> Page[StorySummary]:
-    rows = catalog.list_stories(session, limit + 1, offset, mood, genre_id)
+    rows = catalog.list_stories(
+        session, limit + 1, offset, mood, genre_id, format, origin
+    )
     return Page(
         items=[StorySummary.model_validate(row) for row in rows[:limit]],
         limit=limit,

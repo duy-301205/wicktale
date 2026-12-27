@@ -1,5 +1,6 @@
 import os
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -10,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.database import get_engine, get_session
 from app.dependencies import authenticated_user
 from app.main import app
-from app.models import User
+from app.models import Bookmark, Chapter, Progress, Story, User
 from app.services import auth, storage
 from app.services.storage import r2_signer
 
@@ -33,6 +34,57 @@ def session() -> Iterator[Session]:
             app.dependency_overrides.pop(get_session, None)
             app.dependency_overrides.pop(authenticated_user, None)
             transaction.rollback()
+
+
+def test_reading_queue_uses_latest_progress(session: Session) -> None:
+    reader = User(id=uuid4(), email="queue@example.com", name="Reader")
+    now = datetime.now(UTC) - timedelta(hours=1)
+    older, recent, completed = [
+        Story(
+            slug=f"queue-{uuid4().hex}",
+            title=title,
+            author="Fixture",
+            genre_id="doi-thuong",
+            mood="folk",
+            summary="Fixture",
+            rights_type="original",
+            source_note="Fixture",
+            published_at=now,
+        )
+        for title in ("Older", "Recent", "Completed")
+    ]
+    session.add_all([reader, older, recent, completed])
+    session.flush()
+    session.add_all(
+        [
+            Chapter(story_id=story.id, slug="chuong-1", title="Chương 1", number=1)
+            for story in (older, recent, completed)
+        ]
+    )
+    session.flush()
+    session.add_all(
+        [
+            Progress(
+                user_id=reader.id,
+                story_id=story.id,
+                chapter_number=1,
+                position_seconds=0,
+                updated_at=now + timedelta(minutes=index),
+                completed=story is completed,
+            )
+            for index, story in enumerate((older, recent, completed))
+        ]
+    )
+    session.add(
+        Bookmark(
+            user_id=reader.id, story_id=older.id, created_at=now + timedelta(minutes=5)
+        )
+    )
+    session.commit()
+    app.dependency_overrides[authenticated_user] = lambda: reader
+    response = TestClient(app).get("/v1/me/library?status=reading&limit=1")
+    assert response.status_code == 200
+    assert [row["story"]["id"] for row in response.json()["items"]] == [recent.id]
 
 
 def test_admin_tools(session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -133,6 +185,11 @@ def test_reading_workflow(session: Session, monkeypatch: pytest.MonkeyPatch) -> 
                 "title": "Đèn dưới hiên",
                 "author": "Tác giả thử nghiệm",
                 "genre_id": "doi-thuong",
+                "format": "short_story",
+                "origin": "vietnamese",
+                "country": "Việt Nam",
+                "publication_year": 1938,
+                "literary_period": "1930–1945",
                 "mood": "folk",
                 "summary": "Đoạn văn tự viết dùng để kiểm tra API.",
                 "rights_type": "original",
@@ -161,6 +218,11 @@ def test_reading_workflow(session: Session, monkeypatch: pytest.MonkeyPatch) -> 
                 "updated_at",
                 "updated_by",
                 "has_audio",
+                "format",
+                "origin",
+                "country",
+                "publication_year",
+                "literary_period",
             }
         }
         cover_key = cover.json()["key"]
@@ -207,6 +269,24 @@ def test_reading_workflow(session: Session, monkeypatch: pytest.MonkeyPatch) -> 
             },
         )
         assert edition.status_code == 200
+        assert edition.json()["format"] == "short_story"
+        assert edition.json()["country"] == "Việt Nam"
+        assert edition.json()["publication_year"] == 1938
+        assert edition.json()["literary_period"] == "1930–1945"
+        matches = client.get(
+            "/v1/stories",
+            params={
+                "genre_id": "doi-thuong",
+                "format": "short_story",
+                "origin": "vietnamese",
+            },
+        )
+        assert any(row["slug"] == slug for row in matches.json()["items"])
+        other_format = client.get("/v1/stories", params={"format": "novel"})
+        assert all(row["slug"] != slug for row in other_format.json()["items"])
+        assert (
+            client.get("/v1/stories", params={"origin": "unknown"}).status_code == 422
+        )
         assert (
             edition.json()["published_at"]
             and edition.json()["updated_by"] == admin.name

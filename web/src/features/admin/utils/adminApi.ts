@@ -1,5 +1,9 @@
 import { getAccessToken } from "@/features/auth";
-import type { RightsType } from "@/features/stories";
+import {
+  parseClassification,
+  type RightsType,
+  type StoryClassification,
+} from "@/features/stories";
 import {
   createEmptyChapter,
   createEmptyDraft,
@@ -72,7 +76,7 @@ export async function adminRequest(
   return data;
 }
 
-export interface AdminStoryRecord {
+export interface AdminStoryRecord extends StoryClassification {
   readonly id: string;
   readonly slug: string;
   readonly title: string;
@@ -114,6 +118,7 @@ export function parseStoryRecord(value: unknown): AdminStoryRecord {
   const updated =
     nullableText(row.updated_at) ?? nullableText(row.published_at);
   return {
+    ...parseClassification(row),
     id: String(numeric(row.id)),
     slug: text(row.slug),
     title: text(row.title),
@@ -184,6 +189,8 @@ export async function loadStoryDraft(
     rightsType: story.rightsType,
     sourceNote: story.sourceNote,
     genreId: story.genreId,
+    format: story.format,
+    origin: story.origin,
     summary: story.summary,
     translator: story.translator ?? "",
     coverUrl: story.coverUrl,

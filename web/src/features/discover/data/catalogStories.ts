@@ -2,22 +2,14 @@ import {
   getAllMockStories,
   type GenreId,
   type MockStory,
+  type StoryClassification,
   type StoryMood,
 } from "@/features/stories";
 
-export type GenreCategory = "all" | GenreId;
-
-export const GENRE_FILTERS: readonly {
-  readonly id: GenreCategory;
-  readonly label: string;
-}[] = [
-  { id: "all", label: "Tất cả thể loại" },
-  { id: "doi-thuong", label: "Đời thường" },
-  { id: "trinh-tham", label: "Trinh thám" },
-  { id: "tam-ly", label: "Tâm lý" },
-];
-
-export interface CatalogStory {
+export interface CatalogStory extends Pick<
+  StoryClassification,
+  "format" | "origin"
+> {
   readonly id: string;
   readonly slug: string;
   readonly title: string;
@@ -44,6 +36,8 @@ export function getCatalogStories(
     title: story.title,
     author: story.author,
     genreId: story.genreId,
+    format: story.format ?? null,
+    origin: story.origin ?? null,
     genreLabel: story.genreLabel,
     mood: story.mood,
     rightsLabel: story.rightsLabel,

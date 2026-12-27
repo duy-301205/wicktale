@@ -1,0 +1,62 @@
+.filter {
+  cursor: pointer;
+}
+
+/* Keep the browser's native selection and keyboard behavior. */
+@supports (appearance: base-select) {
+  .filter,
+  .filter::picker(select) {
+    appearance: base-select;
+  }
+
+  .filter {
+    align-items: center;
+  }
+
+  .filter::picker(select) {
+    inline-size: anchor-size(width);
+    min-inline-size: 0;
+    max-block-size: min(22rem, 55dvh);
+    margin-block: 0.375rem;
+    padding: 0.375rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-float);
+    scrollbar-width: thin;
+  }
+
+  .filter::picker-icon {
+    color: var(--accent-secondary);
+  }
+
+  .filter:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  .filter option {
+    min-block-size: var(--touch-min);
+    padding-inline: 0.625rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .filter option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--accent-secondary);
+  }
+
+  .filter option:checked,
+  .filter option:focus-visible {
+    background: var(--accent-secondary-soft);
+    color: var(--text-primary);
+  }
+
+  .filter option:hover {
+    background: var(--bg-page);
+  }
+}

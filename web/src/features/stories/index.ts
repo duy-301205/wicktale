@@ -1,4 +1,14 @@
 export { StoryDetailView } from "./components/StoryDetailView";
+export {
+  formatLabels,
+  genreLabels,
+  legacyGenreLabels,
+  matchesGenre,
+  optionKey,
+  originLabels,
+  parseClassification,
+  type StoryClassification,
+} from "./types/classification";
 export { StoryReaderView } from "./components/StoryReaderView";
 export { MOCK_STORIES } from "./data/mockStories";
 export type {

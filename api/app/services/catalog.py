@@ -9,13 +9,23 @@ def published_stories() -> Select[Story]:
 
 
 def list_stories(
-    session: Session, limit: int, offset: int, mood: str | None, genre_id: str | None
+    session: Session,
+    limit: int,
+    offset: int,
+    mood: str | None,
+    genre_id: str | None,
+    format: str | None = None,
+    origin: str | None = None,
 ) -> list[Story]:
     query = published_stories()
     if mood is not None:
         query = query.where(Story.mood == mood)
     if genre_id is not None:
         query = query.where(Story.genre_id == genre_id)
+    if format is not None:
+        query = query.where(Story.format == format)
+    if origin is not None:
+        query = query.where(Story.origin == origin)
     return list(
         session.scalars(
             query.order_by(Story.published_at.desc(), Story.id.desc())

@@ -2,6 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.classification import StoryClassification
+
 Mood = Literal["folk", "noir", "horror", "classic", "drama"]
 RightsType = Literal["public_domain", "original", "licensed"]
 
@@ -13,7 +15,7 @@ class Page[Item](BaseModel):
     has_more: bool
 
 
-class StorySummary(BaseModel):
+class StorySummary(StoryClassification):
     model_config = ConfigDict(from_attributes=True)
 
     id: int

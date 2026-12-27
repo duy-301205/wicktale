@@ -60,6 +60,11 @@ class Story(Base):
     title: Mapped[str] = mapped_column(String(255))
     author: Mapped[str] = mapped_column(String(255))
     genre_id: Mapped[str] = mapped_column(String(60), index=True)
+    format: Mapped[str | None] = mapped_column(String(20))
+    origin: Mapped[str | None] = mapped_column(String(20))
+    country: Mapped[str | None] = mapped_column(String(100))
+    publication_year: Mapped[int | None]
+    literary_period: Mapped[str | None] = mapped_column(String(100))
     mood: Mapped[str] = mapped_column(String(20))
     summary: Mapped[str] = mapped_column(Text)
     rights_type: Mapped[str] = mapped_column(String(20))

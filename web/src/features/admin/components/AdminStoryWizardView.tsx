@@ -23,8 +23,18 @@ import {
   XCircle,
 } from "lucide-react";
 import { usePlayerStore } from "@/features/player";
-import type { RightsType } from "@/features/stories";
-import { type AdminMood, createEmptyChapter, useAdminStore } from "../store/useAdminStore";
+import selectStyles from "@/styles/selectPicker.module.css";
+import {
+  genreLabels,
+  legacyGenreLabels,
+  type RightsType,
+} from "@/features/stories";
+import { ClassificationFields } from "./ClassificationFields";
+import {
+  type AdminMood,
+  createEmptyChapter,
+  useAdminStore,
+} from "../store/useAdminStore";
 import { adminRequest, object, STORIES_PATH, text } from "../utils/adminApi";
 import { keepsExistingAudio, publishStory } from "../utils/publishStory";
 import {
@@ -39,18 +49,17 @@ const STEPS = [
   { id: 4 as const, label: "4. Xem trước & xuất bản" },
 ];
 
-const GENRE_OPTIONS: readonly {
-  readonly id: string;
-  readonly label: string;
-  readonly mood: AdminMood;
-}[] = [
-  { id: "doi-thuong", label: "Đời thường", mood: "folk" },
-  { id: "co-tich", label: "Cổ tích", mood: "folk" },
-  { id: "dan-gian", label: "Dân gian", mood: "folk" },
-  { id: "hien-thuc", label: "Hiện thực", mood: "noir" },
-  { id: "trinh-tham", label: "Trinh thám", mood: "noir" },
-  { id: "tam-ly", label: "Tâm lý", mood: "horror" },
-];
+const genreMoods: Readonly<Partial<Record<string, AdminMood>>> = {
+  "co-tich": "folk",
+  "dan-gian": "folk",
+  "doi-thuong": "folk",
+  "hien-thuc": "noir",
+  "hien-thuc-xa-hoi": "noir",
+  "trinh-tham": "noir",
+  "tam-ly": "horror",
+  "kinh-di": "horror",
+  drama: "drama",
+};
 
 export function AdminStoryWizardView() {
   const router = useRouter();
@@ -447,19 +456,24 @@ export function AdminStoryWizardView() {
                     value={draft.genreId}
                     onChange={(e) => {
                       const nextGenreId = e.target.value;
-                      const matched = GENRE_OPTIONS.find(
-                        (item) => item.id === nextGenreId,
-                      );
+                      const mood = genreMoods[nextGenreId];
                       updateDraft({
                         genreId: nextGenreId,
-                        ...(matched && { mood: matched.mood }),
+                        ...(mood && { mood }),
                       });
                     }}
-                    className="h-11 w-full rounded-pill border border-line bg-page px-4 text-sm text-ink focus:border-line-strong focus:outline-none"
+                    className={`${selectStyles.filter} h-11 w-full rounded-pill border border-line bg-page px-4 text-sm text-ink focus:border-line-strong focus:outline-none`}
                   >
-                    {GENRE_OPTIONS.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.label}
+                    {!Object.hasOwn(genreLabels, draft.genreId) && (
+                      <option value={draft.genreId}>
+                        {Object.entries(legacyGenreLabels).find(
+                          ([key]) => key === draft.genreId,
+                        )?.[1] ?? draft.genreId}
+                      </option>
+                    )}
+                    {Object.entries(genreLabels).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
                       </option>
                     ))}
                   </select>
@@ -478,7 +492,7 @@ export function AdminStoryWizardView() {
                     onChange={(e) =>
                       updateDraft({ rightsType: e.target.value as RightsType })
                     }
-                    className="h-11 w-full rounded-pill border border-line bg-page px-4 text-sm text-ink focus:border-line-strong focus:outline-none"
+                    className={`${selectStyles.filter} h-11 w-full rounded-pill border border-line bg-page px-4 text-sm text-ink focus:border-line-strong focus:outline-none`}
                   >
                     <option value="original">Tự biên soạn (Original)</option>
                     <option value="public_domain">Public Domain</option>
@@ -486,6 +500,8 @@ export function AdminStoryWizardView() {
                   </select>
                 </div>
               </div>
+
+              <ClassificationFields draft={draft} updateDraft={updateDraft} />
 
               <div className="space-y-1.5">
                 <label

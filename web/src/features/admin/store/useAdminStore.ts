@@ -1,6 +1,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { RightsType, StoryMood } from "@/features/stories";
+import type {
+  RightsType,
+  StoryClassification,
+  StoryMood,
+} from "@/features/stories";
 import type { ParsedSyncSegment } from "../utils/storyDraftUtils";
 
 export type AdminStoryStatus = "draft" | "published" | "hidden";
@@ -24,7 +28,10 @@ export interface ChapterDraft {
   readonly readOnly: boolean;
 }
 
-export interface StoryDraft {
+export interface StoryDraft extends Pick<
+  StoryClassification,
+  "format" | "origin"
+> {
   readonly editingId: string | null;
   readonly step: 1 | 2 | 3 | 4;
   readonly slug: string;
@@ -73,6 +80,8 @@ export function createEmptyDraft(): StoryDraft {
     author: "Wicktale Studio",
     mood: "folk",
     genreId: "doi-thuong",
+    format: null,
+    origin: null,
     summary: "",
     translator: "",
     coverUrl: "/covers/ngon-den-duoi-hien-mua.jpg",
@@ -187,9 +196,9 @@ export const useAdminStore = create<AdminState>()(
     }),
     {
       name: "wicktale-admin-mock",
-      version: 2,
+      version: 3,
       partialize: (state) => ({ draft: state.draft }),
-      migrate: (stored) => {
+      migrate: (stored, version) => {
         const previous = stored as
           | {
               draft?: Partial<StoryDraft> &
@@ -205,6 +214,7 @@ export const useAdminStore = create<AdminState>()(
         const old = previous?.draft;
         const base = createEmptyDraft();
         if (old?.chapters && old.chapters.length > 0) {
+          if (version >= 2) return { draft: { ...base, ...old } };
           return {
             draft: {
               ...base,

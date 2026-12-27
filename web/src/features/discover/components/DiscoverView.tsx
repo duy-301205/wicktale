@@ -1,27 +1,32 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { loadCatalog, StoryCover } from "@/features/stories";
+import {
+  formatLabels,
+  genreLabels,
+  loadCatalog,
+  matchesGenre,
+  optionKey,
+  originLabels,
+  StoryCover,
+} from "@/features/stories";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BookOpen, Eye, MessageSquare, Search } from "lucide-react";
-import {
-  GENRE_FILTERS,
-  getCatalogStories,
-  type GenreCategory,
-} from "../data/catalogStories";
+import { getCatalogStories } from "../data/catalogStories";
+import styles from "@/styles/selectPicker.module.css";
+
+const filterClass = `${styles.filter} h-11 w-full rounded-pill border border-line bg-page px-3 text-sm text-ink focus:border-line-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage`;
 
 export function DiscoverView() {
   const router = useRouter();
   const search = useSearchParams();
   const requestedGenre = search.get("the-loai");
-  const initialGenre: GenreCategory = GENRE_FILTERS.some(
-    (item) => item.id === requestedGenre,
-  )
-    ? (requestedGenre as GenreCategory)
-    : "all";
-  const [selectedGenre, setSelectedGenre] =
-    useState<GenreCategory>(initialGenre);
+  const [selectedGenre, setSelectedGenre] = useState<string>(
+    optionKey(genreLabels, requestedGenre) ?? "",
+  );
+  const [selectedFormat, setSelectedFormat] = useState("");
+  const [selectedOrigin, setSelectedOrigin] = useState("");
   const [query, setQuery] = useState("");
   const [catalog, setCatalog] = useState<ReturnType<typeof getCatalogStories>>(
     [],
@@ -44,20 +49,25 @@ export function DiscoverView() {
     const normalizedQuery = query.trim().toLowerCase();
 
     return catalog.filter((story) => {
-      const matchGenre =
-        selectedGenre === "all" || story.genreId === selectedGenre;
       const matchQuery =
         !normalizedQuery ||
         story.title.toLowerCase().includes(normalizedQuery) ||
         story.author.toLowerCase().includes(normalizedQuery) ||
         story.summary.toLowerCase().includes(normalizedQuery);
 
-      return matchGenre && matchQuery;
+      return (
+        matchQuery &&
+        matchesGenre(story.genreId, selectedGenre) &&
+        (!selectedFormat || story.format === selectedFormat) &&
+        (!selectedOrigin || story.origin === selectedOrigin)
+      );
     });
-  }, [catalog, query, selectedGenre]);
+  }, [catalog, query, selectedGenre, selectedFormat, selectedOrigin]);
 
   const handleResetFilters = () => {
-    setSelectedGenre("all");
+    setSelectedGenre("");
+    setSelectedFormat("");
+    setSelectedOrigin("");
     setQuery("");
     if (requestedGenre) router.replace("/kham-pha", { scroll: false });
   };
@@ -71,37 +81,51 @@ export function DiscoverView() {
         </h1>
       </header>
 
-      {/* Thanh điều khiển gộp: Lọc thể loại bên trái + Tìm kiếm bên phải */}
       <section
         aria-label="Bộ lọc và tìm kiếm truyện"
-        className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-3 shadow-[var(--shadow-soft)] lg:flex-row lg:items-center lg:justify-between lg:px-4"
+        className="grid gap-3 rounded-lg border border-line bg-surface p-3 shadow-[var(--shadow-soft)] sm:grid-cols-2 lg:grid-cols-4 lg:px-4"
       >
-        <div
-          role="group"
-          aria-label="Chọn thể loại"
-          className="flex flex-wrap items-center gap-1.5"
+        <select
+          aria-label="Thể loại"
+          className={filterClass}
+          value={selectedGenre}
+          onChange={(event) => setSelectedGenre(event.target.value)}
         >
-          {GENRE_FILTERS.map((genre) => {
-            const active = selectedGenre === genre.id;
-            return (
-              <button
-                key={genre.id}
-                type="button"
-                onClick={() => setSelectedGenre(genre.id)}
-                aria-pressed={active}
-                className={`min-h-[var(--touch-min)] rounded-pill px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
-                  active
-                    ? "bg-sage-soft text-ink"
-                    : "text-ink-secondary hover:bg-page hover:text-ink"
-                }`}
-              >
-                {genre.label}
-              </button>
-            );
-          })}
-        </div>
+          <option value="">Tất cả thể loại</option>
+          {Object.entries(genreLabels).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Hình thức"
+          className={filterClass}
+          value={selectedFormat}
+          onChange={(event) => setSelectedFormat(event.target.value)}
+        >
+          <option value="">Tất cả hình thức</option>
+          {Object.entries(formatLabels).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Nguồn gốc"
+          className={filterClass}
+          value={selectedOrigin}
+          onChange={(event) => setSelectedOrigin(event.target.value)}
+        >
+          <option value="">Tất cả nguồn gốc</option>
+          {Object.entries(originLabels).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
 
-        <div className="relative w-full lg:w-72">
+        <div className="relative w-full">
           <Search
             aria-hidden="true"
             className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-muted"
@@ -124,7 +148,7 @@ export function DiscoverView() {
           <strong className="text-ink">{filteredStories.length}</strong> tác
           phẩm
         </span>
-        {(selectedGenre !== "all" || query) && (
+        {(selectedGenre || selectedFormat || selectedOrigin || query) && (
           <button
             type="button"
             onClick={handleResetFilters}
@@ -142,7 +166,7 @@ export function DiscoverView() {
             Chưa tìm thấy truyện phù hợp với bộ lọc này.
           </p>
           <p className="mt-1 text-sm text-ink-secondary">
-            Bạn thử đổi thể loại hoặc xóa từ khóa tìm kiếm nhé.
+            Bạn thử đổi bộ lọc hoặc xóa từ khóa tìm kiếm nhé.
           </p>
           <button
             type="button"
@@ -153,7 +177,7 @@ export function DiscoverView() {
           </button>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
           {filteredStories.map((story) => (
             <Link
               key={story.id}

@@ -101,7 +101,7 @@ export async function loadLibrary(token: string, signal: AbortSignal) {
 
 export async function loadReadingQueue(token: string, signal: AbortSignal) {
   const page = record(
-    await storyRequest("/v1/me/library?status=reading&limit=4", signal, token),
+    await storyRequest("/v1/me/library?status=reading&limit=1", signal, token),
   );
   if (!Array.isArray(page.items)) throw new Error("Invalid library page");
   return page.items
