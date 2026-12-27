@@ -192,7 +192,7 @@ export function LibraryView() {
           </Link>
         </section>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visibleStories.map(({ story, chapter, progress, saved }) => {
             const progressPercent = progress?.completed
               ? 100
@@ -223,10 +223,10 @@ export function LibraryView() {
             return (
               <article
                 key={story.id}
-                className="flex flex-col justify-between gap-4 rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)] transition-colors hover:border-line-strong"
+                className="flex flex-col justify-between gap-3 rounded-lg border border-line bg-surface p-3.5 shadow-[var(--shadow-soft)] transition-colors hover:border-line-strong"
               >
-                <div className="flex items-start gap-4">
-                  <div className="relative h-24 w-18 shrink-0 overflow-hidden rounded-sm border border-line bg-sage-soft">
+                <div className="flex items-start gap-3">
+                  <div className="relative h-20 w-14 shrink-0 overflow-hidden rounded-sm border border-line bg-sage-soft">
                     <StoryCover
                       slug={story.slug}
                       src={story.coverUrl}

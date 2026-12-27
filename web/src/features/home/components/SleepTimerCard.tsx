@@ -19,14 +19,14 @@ export function SleepTimerCard() {
   return (
     <section
       aria-labelledby="sleep-timer-heading"
-      className="rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)]"
+      className="rounded-lg border border-line bg-surface p-4 shadow-[var(--shadow-soft)]"
     >
-      <div className="flex items-start gap-3.5">
+      <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line bg-lantern-soft/55 text-lantern"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-lantern-soft/55 text-lantern"
         >
-          <Flame className="h-5 w-5" />
+          <Flame className="h-4 w-4" />
         </span>
 
         <div className="min-w-0 flex-1">

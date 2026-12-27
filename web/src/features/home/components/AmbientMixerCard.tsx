@@ -36,7 +36,7 @@ export function AmbientMixerCard() {
   return (
     <section
       aria-labelledby="ambient-mixer-heading"
-      className="rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)]"
+      className="rounded-lg border border-line bg-surface p-4 shadow-[var(--shadow-soft)]"
     >
       <div className="flex items-center justify-between gap-2">
         <h2

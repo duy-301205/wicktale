@@ -49,7 +49,7 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
     router.push(`/doc/${story.slug}/${chapter.slug}`);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* Quay lại kho truyện */}
       <div>
         <Link
@@ -62,23 +62,23 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
       </div>
 
       {/* Khối thông tin chi tiết truyện */}
-      <section className="rounded-lg border border-line bg-surface p-6 shadow-[var(--shadow-soft)] sm:p-8">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-          {/* Ảnh bìa lớn */}
-          <div className="relative mx-auto h-72 w-52 shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft shadow-[var(--shadow-float)] sm:mx-0">
+      <section className="rounded-lg border border-line bg-surface p-4 shadow-[var(--shadow-soft)] sm:p-6">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+          {/* Ảnh bìa */}
+          <div className="relative mx-auto h-52 w-36 shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft shadow-[var(--shadow-float)] sm:mx-0 sm:h-56 sm:w-40">
             <StoryCover
               slug={story.slug}
               src={story.coverUrl}
               alt={`Bìa truyện ${story.title}`}
               fill
               priority
-              sizes="208px"
+              sizes="160px"
               className="object-contain"
             />
           </div>
 
           {/* Thông tin & tóm tắt */}
-          <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
             <p className="text-sm font-medium text-sage">
               {[
                 story.genreLabel,

@@ -28,13 +28,13 @@ export function LandingPageView({
   featured: readonly Story[] | null;
 }) {
   return (
-    <div className="space-y-14 pb-6">
+    <div className="space-y-10 pb-4">
       <HeroShowcase featured={featured} />
 
       {/* Phần giới thiệu trải nghiệm & dùng thử âm thanh nền */}
       <section
         aria-labelledby="experience-heading"
-        className="grid items-start gap-10 border-t border-line pt-12 lg:grid-cols-[minmax(0,1fr)_22rem]"
+        className="grid items-start gap-8 border-t border-line pt-8 lg:grid-cols-[minmax(0,1fr)_20rem]"
       >
         <div className="space-y-8">
           <div className="flex flex-wrap items-end justify-between gap-4">

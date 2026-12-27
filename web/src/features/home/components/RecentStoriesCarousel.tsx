@@ -49,14 +49,14 @@ export function RecentStoriesCarousel({
           setFocused(false);
       }}
     >
-      <div className="relative h-64 overflow-hidden sm:h-80">
+      <div className="relative h-56 overflow-hidden sm:h-68">
         {stories.map((item, position) => {
           const forward = (position - active + count) % count;
           const offset = forward > count / 2 ? forward - count : forward;
           return (
             <div
               key={item.id}
-              className="absolute top-1/2 left-1/2 aspect-[2/3] w-36 overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--shadow-soft)] motion-safe:transition-[transform,opacity] motion-safe:duration-500 sm:w-48"
+              className="absolute top-1/2 left-1/2 aspect-[2/3] w-36 overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--shadow-soft)] motion-safe:transition-[transform,opacity] motion-safe:duration-500 sm:w-44"
               style={{
                 transform: `translate(${offset * 92 - 50}%, -50%) scale(${1 - Math.abs(offset) * 0.14})`,
                 opacity:

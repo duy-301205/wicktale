@@ -22,7 +22,7 @@ export function AppShell({ children }: AppShellProps) {
       ) : (
         <div className="relative flex min-h-screen flex-col overflow-x-clip">
           <AppHeader />
-          <main className="relative z-10 mx-auto w-full max-w-[var(--container-max)] flex-1 px-4 py-8 sm:px-6 lg:px-8">
+          <main className="relative z-10 mx-auto w-full max-w-[var(--container-max)] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
             {children}
           </main>
           <AppFooter />

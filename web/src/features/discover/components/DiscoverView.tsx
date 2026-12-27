@@ -191,28 +191,28 @@ export function DiscoverView() {
           </button>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
           {filteredStories.map((story) => (
             <Link
               key={story.id}
               href={`/truyen/${story.slug}`}
-              className="group flex items-center gap-4 rounded-lg border border-line bg-surface p-4 shadow-[var(--shadow-soft)] transition-colors hover:border-line-strong hover:bg-sage-soft/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+              className="group flex items-center gap-3 rounded-lg border border-line bg-surface p-3 shadow-[var(--shadow-soft)] transition-colors hover:border-line-strong hover:bg-sage-soft/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
             >
               {/* Ảnh bìa dọc bên trái */}
-              <div className="relative h-28 w-20 shrink-0 overflow-hidden rounded-sm border border-line bg-sage-soft shadow-xs">
+              <div className="relative h-24 w-[68px] shrink-0 overflow-hidden rounded-sm border border-line bg-sage-soft shadow-xs">
                 <StoryCover
                   slug={story.slug}
                   src={story.coverUrl}
                   alt={`Bìa truyện ${story.title}`}
                   fill
-                  sizes="80px"
+                  sizes="68px"
                   className="object-contain"
                 />
               </div>
 
               {/* Thông tin bên phải: Tên sách, Tác giả, Số chương, Lượt xem & Bình luận */}
-              <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
-                <h2 className="line-clamp-2 text-base font-bold leading-snug text-ink group-hover:text-sage">
+              <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+                <h2 className="line-clamp-2 text-sm font-bold leading-snug text-ink group-hover:text-sage">
                   {story.title}
                 </h2>
                 <p className="truncate text-xs font-medium text-ink-secondary">

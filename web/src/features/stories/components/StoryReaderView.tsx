@@ -309,16 +309,16 @@ export function StoryReaderView({
     : "opacity-95";
 
   return (
-    <div className="mx-auto grid items-start gap-8 xl:grid-cols-[10rem_minmax(0,47.5rem)_13rem] xl:justify-center">
+    <div className="mx-auto grid items-start gap-5 xl:grid-cols-[8.5rem_minmax(0,47.5rem)_11rem] xl:justify-center">
       {/* Lề trái: Mục lục mảnh & vạch tiến độ (ẩn trên màn hình hẹp) */}
       <aside
         aria-label="Mục lục chương"
-        className={`hidden transition-opacity duration-300 xl:sticky xl:top-[calc(var(--header-height)+1.75rem)] xl:block ${marginFocusClass}`}
+        className={`hidden transition-opacity duration-300 xl:sticky xl:top-[calc(var(--header-height)+1.25rem)] xl:block ${marginFocusClass}`}
       >
-        <div className="space-y-4 py-2">
+        <div className="space-y-3 py-1">
           <div className="space-y-1.5">
             <p className="text-xs font-semibold text-ink-muted">Mục lục</p>
-            <div className="h-1 w-20 overflow-hidden rounded-pill bg-subtle">
+            <div className="h-1 w-16 overflow-hidden rounded-pill bg-subtle">
               <div
                 className="h-full rounded-pill bg-sage-track transition-[width] duration-300"
                 style={{ width: `${readingProgress}%` }}
@@ -327,7 +327,7 @@ export function StoryReaderView({
           </div>
 
           <nav aria-label="Chuyển nhanh chương">
-            <ul className="space-y-2 border-l border-line pl-3">
+            <ul className="space-y-1.5 border-l border-line pl-2.5">
               {story.chapters.map((item, index) => {
                 const isCurrent = item.slug === chapter.slug;
                 const isPassed = currentIndex > index;
@@ -337,7 +337,7 @@ export function StoryReaderView({
                     <Link
                       href={`/doc/${story.slug}/${item.slug}`}
                       aria-current={isCurrent ? "page" : undefined}
-                      className={`inline-flex min-h-[36px] max-w-full items-center gap-2 rounded-pill px-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
+                      className={`inline-flex min-h-[32px] max-w-full items-center gap-1.5 rounded-pill px-2 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
                         isCurrent
                           ? "bg-sage-soft font-bold text-ink"
                           : "font-medium text-ink-muted hover:text-ink"
@@ -377,21 +377,21 @@ export function StoryReaderView({
       {/* Ở giữa: Tờ sách (~760px) */}
       <div className="mx-auto w-full max-w-[47.5rem] rounded-lg border border-line bg-surface text-ink shadow-[var(--shadow-soft)] transition-colors duration-300">
         {/* Thanh công cụ đọc */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2 sm:px-5">
           <Link
             href={`/truyen/${story.slug}`}
-            className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-page px-3.5 text-xs font-semibold text-ink transition-colors hover:border-line-strong"
+            className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border border-line bg-page px-3 text-xs font-semibold text-ink transition-colors hover:border-line-strong sm:min-h-[36px]"
           >
             <ArrowLeft className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
             <span>Chi tiết truyện</span>
           </Link>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {shouldSyncHighlight && isAutoScrollPaused && (
               <button
                 type="button"
                 onClick={handleResumeAutoScroll}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-pill border border-sage bg-sage-soft px-3 text-xs font-semibold text-ink"
+                className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border border-sage bg-sage-soft px-2.5 text-xs font-semibold text-ink sm:min-h-[34px]"
               >
                 <Compass className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
                 <span>Bám giọng đọc</span>
@@ -401,13 +401,13 @@ export function StoryReaderView({
             <div
               role="group"
               aria-label="Chọn kiểu chữ"
-              className="flex items-center gap-1 rounded-pill border border-line bg-page p-1"
+              className="flex items-center gap-0.5 rounded-pill border border-line bg-page p-0.5"
             >
               <button
                 type="button"
                 onClick={() => setFontFamily("serif")}
                 aria-pressed={fontFamily === "serif"}
-                className={`min-h-[34px] rounded-pill px-3 text-xs font-medium ${
+                className={`min-h-[30px] rounded-pill px-2.5 text-xs font-medium ${
                   fontFamily === "serif"
                     ? "bg-sage-soft font-semibold text-ink"
                     : "text-ink-secondary hover:text-ink"
@@ -419,7 +419,7 @@ export function StoryReaderView({
                 type="button"
                 onClick={() => setFontFamily("sans")}
                 aria-pressed={fontFamily === "sans"}
-                className={`min-h-[34px] rounded-pill px-3 text-xs font-medium ${
+                className={`min-h-[30px] rounded-pill px-2.5 text-xs font-medium ${
                   fontFamily === "sans"
                     ? "bg-sage-soft font-semibold text-ink"
                     : "text-ink-secondary hover:text-ink"
@@ -432,7 +432,7 @@ export function StoryReaderView({
             <div
               role="group"
               aria-label="Chọn cỡ chữ"
-              className="flex items-center gap-1 rounded-pill border border-line bg-page p-1"
+              className="flex items-center gap-0.5 rounded-pill border border-line bg-page p-0.5"
             >
               {(["sm", "md", "lg"] as const).map((size) => (
                 <button
@@ -440,7 +440,7 @@ export function StoryReaderView({
                   type="button"
                   onClick={() => setFontSize(size)}
                   aria-pressed={fontSize === size}
-                  className={`min-h-[34px] rounded-pill px-2.5 text-xs font-semibold uppercase ${
+                  className={`min-h-[30px] rounded-pill px-2 text-xs font-semibold uppercase ${
                     fontSize === size
                       ? "bg-sage-soft text-ink"
                       : "text-ink-secondary hover:text-ink"
@@ -456,7 +456,7 @@ export function StoryReaderView({
                 type="button"
                 onClick={handleToggleAudio}
                 disabled={audioStatus === "loading"}
-                className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-lantern px-4 text-xs font-bold text-on-accent shadow-xs transition-colors hover:bg-lantern-hover"
+                className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill bg-lantern px-3.5 text-xs font-bold text-on-accent shadow-xs transition-colors hover:bg-lantern-hover sm:min-h-[36px]"
               >
                 {isChapterPlaying ? (
                   <Pause className="h-3.5 w-3.5" aria-hidden="true" />
@@ -496,7 +496,7 @@ export function StoryReaderView({
                     true,
                   )
                 }
-                className="inline-flex min-h-[var(--touch-min)] cursor-pointer items-center rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink hover:bg-sage-soft disabled:cursor-default"
+                className="inline-flex min-h-[var(--touch-min)] cursor-pointer items-center rounded-pill border border-line bg-page px-3.5 text-xs font-semibold text-ink hover:bg-sage-soft disabled:cursor-default sm:min-h-[36px]"
               >
                 {isCompleted ? "Đã hoàn thành" : "Đánh dấu đã đọc xong"}
               </button>
@@ -614,16 +614,16 @@ export function StoryReaderView({
       {/* Lề phải: Khung tranh nhỏ theo cảnh truyện & nút âm thanh nền */}
       <aside
         aria-label="Cảnh truyện và âm thanh nền"
-        className={`hidden transition-opacity duration-300 xl:sticky xl:top-[calc(var(--header-height)+1.75rem)] xl:block ${marginFocusClass}`}
+        className={`hidden transition-opacity duration-300 xl:sticky xl:top-[calc(var(--header-height)+1.25rem)] xl:block ${marginFocusClass}`}
       >
-        <div className="space-y-3 rounded-lg border border-line bg-surface/85 p-3 shadow-[var(--shadow-soft)]">
+        <div className="space-y-2.5 rounded-lg border border-line bg-surface/85 p-2.5 shadow-[var(--shadow-soft)]">
           <div className="relative aspect-[3/4] w-full overflow-hidden rounded-md border border-line bg-sage-soft">
             <StoryCover
               slug={story.slug}
               src={story.coverUrl}
               alt={`Khung cảnh truyện ${story.title}`}
               fill
-              sizes="184px"
+              sizes="156px"
               className="object-cover"
             />
           </div>
@@ -637,7 +637,7 @@ export function StoryReaderView({
             type="button"
             onClick={toggleAmbient}
             aria-pressed={isAmbientEnabled}
-            className={`flex min-h-[var(--touch-min)] w-full items-center justify-center gap-2 rounded-pill border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
+            className={`flex min-h-[var(--touch-min)] w-full items-center justify-center gap-1.5 rounded-pill border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern sm:min-h-[36px] ${
               isAmbientEnabled
                 ? "border-sage bg-sage-soft text-ink"
                 : "border-line bg-page text-ink-secondary hover:border-line-strong hover:text-ink"
@@ -655,7 +655,7 @@ export function StoryReaderView({
             type="button"
             onClick={handleCycleSleepTimer}
             aria-pressed={sleepTimerMinutes !== null}
-            className={`flex min-h-[var(--touch-min)] w-full items-center justify-center gap-2 rounded-pill border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
+            className={`flex min-h-[var(--touch-min)] w-full items-center justify-center gap-1.5 rounded-pill border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern sm:min-h-[36px] ${
               sleepTimerMinutes !== null
                 ? "border-lantern bg-lantern-soft/45 text-ink"
                 : "border-line bg-page text-ink-secondary hover:border-line-strong hover:text-ink"

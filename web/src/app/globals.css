@@ -10,7 +10,7 @@
 
   --text-primary: #2f2a24;
   --text-secondary: #686054;
-  --text-muted: #8a8173;
+  --text-muted: #746b5e;
   --text-on-accent: #2f2a24;
   --text-error: #9b332b;
 
@@ -18,7 +18,7 @@
   --accent-primary-hover: #cf994a;
   --accent-primary-soft: #f1cb88;
 
-  --accent-secondary: #6b8456;
+  --accent-secondary: #576f45;
   --accent-secondary-soft: #e3ead8;
   --accent-track: #98ad82;
 
@@ -30,8 +30,8 @@
 
   /* Spacing & Layout */
   --container-max: 78rem;
-  --header-height: 4.5rem;
-  --player-clearance: 6.5rem;
+  --header-height: 3.75rem;
+  --player-clearance: 5.5rem;
   --touch-min: 2.75rem; /* 44px theo chuẩn khả năng truy cập */
 
   /* Radius */
@@ -50,12 +50,12 @@
   --bg-glass: rgba(251, 249, 242, 0.88);
   --text-primary: #2f2a24;
   --text-secondary: #686054;
-  --text-muted: #8a8173;
+  --text-muted: #746b5e;
   --text-on-accent: #2f2a24;
   --accent-primary: #e3af62;
   --accent-primary-hover: #cf994a;
   --accent-primary-soft: #f1cb88;
-  --accent-secondary: #6b8456;
+  --accent-secondary: #576f45;
   --accent-secondary-soft: #e3ead8;
   --accent-track: #98ad82;
   --border-subtle: #ddd3bc;
@@ -70,12 +70,12 @@
   --bg-glass: rgba(249, 251, 244, 0.86);
   --text-primary: #2d3528;
   --text-secondary: #636e5a;
-  --text-muted: #7a8670;
+  --text-muted: #69745f;
   --text-on-accent: #2d3528;
   --accent-primary: #e3af62;
   --accent-primary-hover: #cf994a;
   --accent-primary-soft: #e9b96e;
-  --accent-secondary: #627d4c;
+  --accent-secondary: #556f41;
   --accent-secondary-soft: #cfe2b4;
   --accent-track: #8fa876;
   --border-subtle: #b7c9a2;

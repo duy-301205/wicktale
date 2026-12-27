@@ -26,15 +26,15 @@ function ResumeCard({ entry }: { entry: ReadingEntry }) {
       ? Math.round((seconds / duration) * 100)
       : null;
   return (
-    <article className="flex flex-col items-start gap-4 rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)] sm:flex-row sm:items-center sm:p-7">
-      <div className="relative h-60 w-44 shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft">
+    <article className="flex flex-col items-start gap-3.5 rounded-lg border border-line bg-surface p-4 shadow-[var(--shadow-soft)] sm:flex-row sm:items-center sm:p-5">
+      <div className="relative h-44 w-32 shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft sm:h-48 sm:w-36">
         <StoryCover
           slug={story.slug}
           src={story.coverUrl}
           alt={`Bìa truyện ${story.title}`}
           fill
           sizes="176px"
-          className="object-cover"
+          className="object-contain"
         />
       </div>
       <div className="min-w-0 flex-1 space-y-2">
@@ -114,9 +114,9 @@ export function DashboardView({
           Đèn đã thắp. Tiếp tục câu chuyện đêm nay của bạn.
         </p>
       </header>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="space-y-8">
-          <section aria-labelledby="continue-heading" className="space-y-4">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18.5rem]">
+        <div className="space-y-6">
+          <section aria-labelledby="continue-heading" className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
                 id="continue-heading"
@@ -153,7 +153,7 @@ export function DashboardView({
                 {HOME_COPY.readingLoading}
               </p>
             ) : entries.length === 0 ? (
-              <div className="flex flex-col items-start justify-between gap-4 rounded-lg border border-line bg-surface p-6 shadow-[var(--shadow-soft)] sm:flex-row sm:items-center sm:p-7">
+              <div className="flex flex-col items-start justify-between gap-4 rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)] sm:flex-row sm:items-center">
                 <div className="flex items-start gap-4">
                   <span
                     aria-hidden="true"
@@ -216,7 +216,7 @@ export function DashboardView({
                           alt={`Bìa truyện ${story.title}`}
                           fill
                           sizes="48px"
-                          className="object-cover"
+                          className="object-contain"
                         />
                       </div>
                       <div className="min-w-0 space-y-0.5">
