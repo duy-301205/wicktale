@@ -1,15 +1,11 @@
 "use client";
 
 import { useAuthStore } from "@/features/auth";
-import type { MockStory } from "@/features/stories";
+import type { Story } from "@/features/stories";
 import { DashboardView } from "./DashboardView";
 import { LandingPageView } from "./LandingPageView";
 
-export function HomeEntry({
-  featured,
-}: {
-  featured: readonly MockStory[] | null;
-}) {
+export function HomeEntry({ featured }: { featured: readonly Story[] | null }) {
   const { user, hasHydrated } = useAuthStore();
 
   if (hasHydrated && user) {

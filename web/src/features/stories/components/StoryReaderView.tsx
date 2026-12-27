@@ -28,11 +28,11 @@ import {
 import { loadAudioUrl } from "../utils/storyApi";
 import { useChapterProgress } from "../hooks/useChapterProgress";
 import type { ReadingProgress } from "../utils/readingApi";
-import type { MockStory, StoryChapter } from "../types/story";
+import type { Story, StoryChapter } from "../types/story";
 import { findActiveSegmentIndex, formatPlaybackTime } from "../utils/syncUtils";
 
 interface StoryReaderViewProps {
-  readonly story: MockStory;
+  readonly story: Story;
   readonly chapter: StoryChapter;
   readonly initialProgress?: ReadingProgress | null;
 }
@@ -106,8 +106,7 @@ export function StoryReaderView({
 
   const isSameTrack =
     currentTrack?.storyId === story.id &&
-    (currentTrack?.chapterSlug ?? currentTrack?.chapterTitle) ===
-      (story.fromApi ? chapter.slug : chapter.title);
+    currentTrack?.chapterSlug === chapter.slug;
   const isChapterPlaying = isSameTrack && isPlaying;
   const shouldSyncHighlight = isChapterPlaying && mode !== "read";
 
@@ -240,7 +239,7 @@ export function StoryReaderView({
     storyId: story.id,
     title: story.title,
     chapterTitle: chapter.title,
-    chapterSlug: story.fromApi ? chapter.slug : undefined,
+    chapterSlug: chapter.slug,
     rightsLabel: story.rightsLabel,
     durationLabel: chapter.durationLabel,
     durationSeconds: chapter.durationSeconds,
@@ -249,12 +248,8 @@ export function StoryReaderView({
 
   const handleToggleAudio = async () => {
     setIsAutoScrollPaused(false);
-    if (isSameTrack && (!story.fromApi || isPlaying)) {
+    if (isSameTrack && isPlaying) {
       togglePlay();
-      return;
-    }
-    if (!story.fromApi) {
-      selectTrack(makeTrack());
       return;
     }
 
@@ -291,9 +286,7 @@ export function StoryReaderView({
     setActiveSegmentId(segmentId);
     pendingStart.current = startTime;
     save(startTime, segmentId);
-    if (!isSameTrack && !story.fromApi)
-      selectTrack({ ...makeTrack(), startTime }, false);
-    if (isSameTrack || !story.fromApi) seekPlaybackTime(startTime);
+    if (isSameTrack) seekPlaybackTime(startTime);
   };
 
   const handleResumeAutoScroll = () => {
@@ -458,28 +451,33 @@ export function StoryReaderView({
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={handleToggleAudio}
-              disabled={audioStatus === "loading"}
-              className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-lantern px-4 text-xs font-bold text-on-accent shadow-xs transition-colors hover:bg-lantern-hover"
-            >
-              {isChapterPlaying ? (
-                <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-              )}
-              <span>
-                {audioStatus === "loading"
-                  ? "?ang t?i audio?"
-                  : isChapterPlaying
-                    ? "Đang nghe"
-                    : "Nghe đồng bộ"}
-              </span>
-            </button>
+            {chapter.hasAudio && (
+              <button
+                type="button"
+                onClick={handleToggleAudio}
+                disabled={audioStatus === "loading"}
+                className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-lantern px-4 text-xs font-bold text-on-accent shadow-xs transition-colors hover:bg-lantern-hover"
+              >
+                {isChapterPlaying ? (
+                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Play
+                    className="h-3.5 w-3.5 fill-current"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>
+                  {audioStatus === "loading"
+                    ? "Đang tải audio…"
+                    : isChapterPlaying
+                      ? "Đang nghe"
+                      : "Nghe đồng bộ"}
+                </span>
+              </button>
+            )}
             {audioStatus === "error" && (
               <p role="alert" className="text-sm text-error">
-                Ch?a th? ph?t audio. Vui l?ng th? l?i.
+                Chưa thể phát audio. Vui lòng thử lại.
               </p>
             )}
             {progressFailed && (
@@ -487,7 +485,7 @@ export function StoryReaderView({
                 Chưa thể đồng bộ tiến độ.
               </p>
             )}
-            {story.fromApi && story.chapters.at(-1)?.slug === chapter.slug && (
+            {story.chapters.at(-1)?.slug === chapter.slug && (
               <button
                 type="button"
                 disabled={isCompleted}
@@ -515,21 +513,23 @@ export function StoryReaderView({
             <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               {chapter.title}
             </h1>
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink-secondary">
-              <span className="inline-flex items-center gap-1.5">
-                <Headphones
-                  className="h-3.5 w-3.5 text-sage"
-                  aria-hidden="true"
-                />
-                <span>
-                  {chapter.isSyntheticVoice ? "Giọng tổng hợp" : "Giọng thu"} •{" "}
-                  {chapter.voice}
+            {chapter.hasAudio && (
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink-secondary">
+                <span className="inline-flex items-center gap-1.5">
+                  <Headphones
+                    className="h-3.5 w-3.5 text-sage"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {chapter.isSyntheticVoice ? "Giọng tổng hợp" : "Giọng thu"}{" "}
+                    • {chapter.voice}
+                  </span>
                 </span>
-              </span>
-              <span className="font-mono tabular-nums">
-                {chapter.durationLabel}
-              </span>
-            </div>
+                <span className="font-mono tabular-nums">
+                  {chapter.durationLabel}
+                </span>
+              </div>
+            )}
             <p className="mt-3 text-xs text-ink-muted">
               Mẹo: Bấm vào từng đoạn văn để tua audio tới mốc thời gian tương
               ứng.

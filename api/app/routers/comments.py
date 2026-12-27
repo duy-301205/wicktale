@@ -39,6 +39,10 @@ class CommentView(BaseModel):
         )
 
 
+class CommentPage(Page[CommentView]):
+    total: int
+
+
 def comment_for_story(session: Database, slug: str, comment_id: int) -> Comment:
     story = catalog.find_story(session, slug)
     comment = comments.get_comment(session, story.id, comment_id) if story else None
@@ -53,18 +57,19 @@ def list_comments(
     session: Database,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> Page[CommentView]:
+) -> CommentPage:
     story = catalog.find_story(session, slug)
     if story is None:
         raise HTTPException(404, "Không tìm thấy truyện.")
     rows = comments.list_comments(session, story.id, limit + 1, offset)
-    return Page(
+    return CommentPage(
         items=[
             CommentView.from_comment(comment, name) for comment, name in rows[:limit]
         ],
         limit=limit,
         offset=offset,
         has_more=len(rows) > limit,
+        total=comments.public_counts(session, [story.id]).get(story.id, 0),
     )
 
 

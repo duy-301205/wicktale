@@ -32,6 +32,17 @@ class StorySummary(StoryClassification):
     cover_key: str | None
 
 
+class CatalogStory(StorySummary):
+    views_count: int
+    comments_count: int
+    chapter_count: int
+
+
+class StoryCounts(BaseModel):
+    views_count: int
+    comments_count: int
+
+
 class ChapterSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -42,6 +53,7 @@ class ChapterSummary(BaseModel):
     duration_seconds: float
     voice: str | None
     is_synthetic_voice: bool
+    has_audio: bool
 
 
 class SyncSegment(BaseModel):

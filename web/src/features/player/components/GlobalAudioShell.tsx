@@ -161,25 +161,12 @@ export function GlobalAudioShell() {
     }
 
     let rafId = 0;
-    let lastTimestamp = performance.now();
-
-    const tick = (now: number) => {
-      const deltaSeconds = Math.min(0.25, (now - lastTimestamp) / 1000);
-      lastTimestamp = now;
-
-      let nextTime = getPlaybackTime();
-      if (currentTrack.audioUrl) {
-        if (audioRef.current && audioRef.current.readyState >= 1)
-          nextTime = audioRef.current.currentTime;
-      } else {
-        nextTime += deltaSeconds * playbackRate;
-        if (trackDuration > 0 && nextTime >= trackDuration) {
-          nextTime = 0;
-        }
+    const tick = () => {
+      const audio = audioRef.current;
+      if (audio && audio.readyState >= 1) {
+        setPlaybackTime(audio.currentTime);
+        updateDomTime(audio.currentTime);
       }
-
-      setPlaybackTime(nextTime);
-      updateDomTime(nextTime);
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -189,7 +176,7 @@ export function GlobalAudioShell() {
       window.cancelAnimationFrame(rafId);
       unsubscribeSeek();
     };
-  }, [currentTrack, isPlaying, playbackRate, trackDuration]);
+  }, [currentTrack, isPlaying]);
 
   // Đóng menu hẹn giờ khi bấm ra ngoài hoặc nhấn Escape
   useEffect(() => {

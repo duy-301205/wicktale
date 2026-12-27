@@ -1,7 +1,6 @@
 import {
-  getAllMockStories,
   type GenreId,
-  type MockStory,
+  type Story,
   type StoryClassification,
   type StoryMood,
 } from "@/features/stories";
@@ -19,7 +18,6 @@ export interface CatalogStory extends Pick<
   readonly mood: StoryMood;
   readonly rightsLabel: string;
   readonly chapterCountLabel: string;
-  readonly durationLabel: string;
   readonly summary: string;
   readonly coverUrl: string;
   readonly viewsCount: number;
@@ -28,7 +26,7 @@ export interface CatalogStory extends Pick<
 }
 
 export function getCatalogStories(
-  stories: readonly MockStory[] = getAllMockStories(),
+  stories: readonly Story[],
 ): readonly CatalogStory[] {
   return stories.map((story) => ({
     id: story.id,
@@ -41,8 +39,8 @@ export function getCatalogStories(
     genreLabel: story.genreLabel,
     mood: story.mood,
     rightsLabel: story.rightsLabel,
-    chapterCountLabel: story.fromApi ? "" : `${story.chapters.length} chương`,
-    durationLabel: story.fromApi ? "" : story.totalDurationLabel,
+    chapterCountLabel:
+      story.chapterCount === 1 ? "1 mục đọc" : `${story.chapterCount} chương`,
     summary: story.summary,
     coverUrl: story.coverUrl,
     viewsCount: story.viewsCount,

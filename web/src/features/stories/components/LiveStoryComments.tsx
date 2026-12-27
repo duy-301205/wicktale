@@ -33,7 +33,13 @@ const COPY = {
 const BUTTON =
   "inline-flex min-h-[var(--touch-min)] cursor-pointer items-center gap-2 rounded-pill border border-line px-4 text-xs font-semibold text-ink hover:bg-sage-soft disabled:cursor-not-allowed disabled:opacity-50";
 
-export function LiveStoryComments({ slug }: { slug: string }) {
+export function LiveStoryComments({
+  slug,
+  onCountChange,
+}: {
+  slug: string;
+  onCountChange: (count: number) => void;
+}) {
   const user = useAuthStore((state) => state.user);
   const hydrated = useAuthStore((state) => state.hasHydrated);
   const [page, setPage] = useState(0);
@@ -53,6 +59,7 @@ export function LiveStoryComments({ slug }: { slug: string }) {
     void loadComments(slug, page, controller.signal).then(
       (data) => {
         if (controller.signal.aborted) return;
+        if (data.total !== undefined) onCountChange(data.total);
         if (!data.items.length && page > 0) {
           setPage(page - 1);
           return;
@@ -68,7 +75,7 @@ export function LiveStoryComments({ slug }: { slug: string }) {
       },
     );
     return () => controller.abort();
-  }, [slug, page, revision]);
+  }, [slug, page, revision, onCountChange]);
 
   const resetEditor = () => {
     setEditing(undefined);

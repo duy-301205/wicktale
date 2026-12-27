@@ -1,5 +1,5 @@
 import type {
-  MockStory,
+  Story,
   RightsType,
   StoryChapter,
   StoryMood,
@@ -36,6 +36,12 @@ function number(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value))
     throw new Error("Invalid API number");
   return value;
+}
+
+export function readCount(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : undefined;
 }
 
 export async function storyRequest(
@@ -111,6 +117,7 @@ export function parseChapter(value: unknown): StoryChapter {
     durationLabel: formatPlaybackTime(durationSeconds),
     voice: typeof row.voice === "string" ? row.voice : "",
     isSyntheticVoice: row.is_synthetic_voice === true,
+    hasAudio: row.has_audio === true,
     segments: Array.isArray(row.segments) ? row.segments.map(parseSegment) : [],
   };
 }
@@ -118,7 +125,7 @@ export function parseChapter(value: unknown): StoryChapter {
 export function parseStory(
   value: unknown,
   chapters: StoryChapter[] = [],
-): MockStory {
+): Story {
   const row = record(value);
   const genre = requiredText(row.genre_id);
   const genreId = optionKey(GENRES, genre) ?? "doi-thuong";
@@ -146,26 +153,23 @@ export function parseStory(
     sourceNote: requiredText(row.source_note),
     summary: requiredText(row.summary),
     translator: typeof row.translator === "string" ? row.translator : undefined,
-    coverUrl: coverUrl ?? "/covers/ngon-den-duoi-hien-mua.jpg",
+    coverUrl: coverUrl ?? "",
     coverNote: typeof row.cover_note === "string" ? row.cover_note : "",
-    viewsCount: 0,
-    commentsCount: 0,
-    comments: [],
+    viewsCount: readCount(row.views_count) ?? 0,
+    commentsCount: readCount(row.comments_count) ?? 0,
+    chapterCount: readCount(row.chapter_count) ?? chapters.length,
     chapters,
     totalDurationLabel: formatPlaybackTime(
       chapters.reduce((sum, chapter) => sum + chapter.durationSeconds, 0),
     ),
-    fromApi: true,
   };
 }
 
-export async function loadCatalog(signal: AbortSignal): Promise<MockStory[]> {
+export async function loadCatalog(signal: AbortSignal): Promise<Story[]> {
   return (await list("/v1/stories", signal)).map((row) => parseStory(row));
 }
 
-export async function loadRecentStories(
-  signal: AbortSignal,
-): Promise<MockStory[]> {
+export async function loadRecentStories(signal: AbortSignal): Promise<Story[]> {
   const page = record(await storyRequest("/v1/stories?limit=7", signal));
   if (!Array.isArray(page.items)) throw new Error("Invalid story page");
   return page.items.map((row) => parseStory(row));
@@ -174,7 +178,7 @@ export async function loadRecentStories(
 export async function loadStory(
   slug: string,
   signal: AbortSignal,
-): Promise<MockStory | null> {
+): Promise<Story | null> {
   const path = `/v1/stories/${encodeURIComponent(slug)}`;
   const story = await storyRequest(path, signal);
   if (story === null) return null;
@@ -182,6 +186,25 @@ export async function loadStory(
     story,
     (await list(`${path}/chapters`, signal)).map(parseChapter),
   );
+}
+
+export async function recordStoryView(slug: string, signal: AbortSignal) {
+  const key = "wicktale-view-visitor";
+  const stored = localStorage.getItem(key);
+  const visitorId =
+    stored && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(stored)
+      ? stored
+      : crypto.randomUUID();
+  if (stored !== visitorId) localStorage.setItem(key, visitorId);
+  const row = record(
+    await storyRequest(
+      `/v1/stories/${encodeURIComponent(slug)}/views`,
+      signal,
+      undefined,
+      { method: "POST", body: { visitor_id: visitorId } },
+    ),
+  );
+  return readCount(row.views_count);
 }
 
 export async function loadChapter(

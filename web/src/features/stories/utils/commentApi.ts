@@ -1,5 +1,5 @@
 import { getAccessToken } from "@/features/auth";
-import { record, storyRequest } from "./storyApi";
+import { readCount, record, storyRequest } from "./storyApi";
 
 export const COMMENT_PAGE_SIZE = 20;
 
@@ -52,10 +52,13 @@ export async function loadComments(
   signal: AbortSignal,
 ) {
   const query = `limit=${COMMENT_PAGE_SIZE}&offset=${page * COMMENT_PAGE_SIZE}`;
-  return parseCommentPage(
+  const data = record(
     await storyRequest(`${commentsPath(slug)}?${query}`, signal),
-    parseLiveComment,
   );
+  return {
+    ...parseCommentPage(data, parseLiveComment),
+    total: readCount(data.total),
+  };
 }
 
 export async function writeComment(

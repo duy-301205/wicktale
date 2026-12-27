@@ -10,20 +10,14 @@ export {
   type StoryClassification,
 } from "./types/classification";
 export { StoryReaderView } from "./components/StoryReaderView";
-export { MOCK_STORIES } from "./data/mockStories";
 export type {
   GenreId,
-  MockStory,
+  Story,
   RightsType,
   StoryChapter,
   StoryMood,
   SyncSegment,
 } from "./types/story";
-export {
-  getAllMockStories,
-  getChapterBySlug,
-  getStoryBySlug,
-} from "./utils/storyQueries";
 export { StoryCover } from "./components/StoryCover";
 export { ApiStoryView } from "./components/ApiStoryView";
 export { loadCatalog, loadRecentStories } from "./utils/storyApi";

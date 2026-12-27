@@ -1,35 +1,23 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { MOCK_STORIES, ApiStoryView, getStoryBySlug } from "@/features/stories";
+import { WicktaleLoader } from "@/features/layout";
+import { ApiStoryView } from "@/features/stories";
 
-interface StoryDetailPageProps {
-  readonly params: Promise<{ readonly slug: string }>;
+export const metadata: Metadata = { title: "Chi tiết truyện" };
+
+interface StoryPageProps {
+  readonly params: Promise<{ slug: string }>;
 }
 
-export function generateStaticParams() {
-  return MOCK_STORIES.map((story) => ({ slug: story.slug }));
-}
-
-export async function generateMetadata({
-  params,
-}: StoryDetailPageProps): Promise<Metadata> {
+async function StoryContent({ params }: StoryPageProps) {
   const { slug } = await params;
-  const story = getStoryBySlug(slug);
-
-  if (!story) {
-    return { title: "Chi tiết truyện" };
-  }
-
-  return {
-    title: story.title,
-    description: story.summary,
-  };
+  return <ApiStoryView key={slug} slug={slug} />;
 }
 
-export default async function StoryDetailPage({
-  params,
-}: StoryDetailPageProps) {
-  const { slug } = await params;
+export default function StoryPage(props: StoryPageProps) {
   return (
-    <ApiStoryView key={slug} slug={slug} fallback={getStoryBySlug(slug)} />
+    <Suspense fallback={<WicktaleLoader label="Đang tải truyện…" />}>
+      <StoryContent {...props} />
+    </Suspense>
   );
 }

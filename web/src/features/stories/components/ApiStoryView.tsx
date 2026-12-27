@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { getAccessToken, useAuthStore } from "@/features/auth";
 import { WicktaleLoader } from "@/features/layout";
-import type { MockStory, StoryChapter } from "../types/story";
-import { loadChapter, loadStory } from "../utils/storyApi";
+import type { Story, StoryChapter } from "../types/story";
+import { loadChapter, loadStory, recordStoryView } from "../utils/storyApi";
 import { readProgress, type ReadingProgress } from "../utils/readingApi";
 import { StoryDetailView } from "./StoryDetailView";
 import { StoryReaderView } from "./StoryReaderView";
@@ -12,40 +12,35 @@ import { StoryReaderView } from "./StoryReaderView";
 export function ApiStoryView({
   slug,
   chapterSlug,
-  fallback,
 }: {
   slug: string;
   chapterSlug?: string;
-  fallback?: MockStory;
 }) {
   const user = useAuthStore((state) => state.user);
   const hydrated = useAuthStore((state) => state.hasHydrated);
   const [result, setResult] = useState<{
-    story: MockStory | null;
+    story: Story | null;
     chapter?: StoryChapter;
     progress?: ReadingProgress | null;
     failed?: boolean;
   }>();
   const userId = user?.id;
+  const canRecordView =
+    result?.story?.slug === slug &&
+    (!chapterSlug || (hydrated && Boolean(userId && result.chapter)));
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
 
     const load = async () => {
-      let story: MockStory | null;
-      try {
-        story = (await loadStory(slug, signal)) ?? fallback ?? null;
-      } catch (error) {
-        if (!fallback || signal.aborted) throw error;
-        story = fallback;
-      }
+      const story = await loadStory(slug, signal);
       const summary = story?.chapters.find(
         (chapter) => chapter.slug === chapterSlug,
       );
       let chapter = summary;
       let progress: ReadingProgress | null = null;
-      if (story?.fromApi && userId) {
+      if (story && userId) {
         const token = await getAccessToken();
         [chapter, progress] = await Promise.all([
           summary ? loadChapter(slug, summary.slug, token, signal) : undefined,
@@ -59,7 +54,26 @@ export function ApiStoryView({
     });
 
     return () => controller.abort();
-  }, [slug, chapterSlug, fallback, userId]);
+  }, [slug, chapterSlug, userId]);
+
+  useEffect(() => {
+    if (!canRecordView) return;
+    const controller = new AbortController();
+    void recordStoryView(slug, controller.signal).then(
+      (viewsCount) => {
+        if (viewsCount === undefined || controller.signal.aborted) return;
+        setResult((current) =>
+          current?.story?.slug === slug
+            ? { ...current, story: { ...current.story, viewsCount } }
+            : current,
+        );
+      },
+      () => {
+        // Keep the count from the catalog if the visit could not be recorded.
+      },
+    );
+    return () => controller.abort();
+  }, [slug, canRecordView]);
 
   if (!result || (chapterSlug && !hydrated))
     return <WicktaleLoader label="Đang tải truyện…" />;
@@ -80,5 +94,11 @@ export function ApiStoryView({
         initialProgress={result.progress}
       />
     );
-  return <StoryDetailView story={result.story} progress={result.progress} />;
+  return (
+    <StoryDetailView
+      key={slug}
+      story={result.story}
+      progress={result.progress}
+    />
+  );
 }

@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import { Lora, Plus_Jakarta_Sans } from "next/font/google";
-import { AppShell } from "@/features/layout";
+import { AppShell, WicktaleLoader } from "@/features/layout";
 import { AuthSessionSync } from "@/features/auth";
 import "./globals.css";
 
@@ -38,7 +38,9 @@ export default function RootLayout({
     >
       <body className="ghibli-ambient-bg min-h-full flex flex-col bg-page text-ink selection:bg-lantern-soft selection:text-ink">
         <AuthSessionSync />
-        <AppShell>{children}</AppShell>
+        <Suspense fallback={<WicktaleLoader />}>
+          <AppShell>{children}</AppShell>
+        </Suspense>
       </body>
     </html>
   );

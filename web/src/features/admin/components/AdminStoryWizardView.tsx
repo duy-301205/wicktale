@@ -215,26 +215,6 @@ export function AdminStoryWizardView() {
     }
   };
 
-  const handleGenerateSampleSync = () => {
-    const sample = {
-      version: 1,
-      chapterId: `chapter-${String(activeChapter.number).padStart(2, "0")}`,
-      voice: "vi-VN-HoaiMyNeural",
-      duration: paragraphs.length * 15,
-      segments: paragraphs.map((paragraph, index) => ({
-        id: `p${String(index + 1).padStart(3, "0")}`,
-        text: paragraph,
-        startTime: index * 15,
-        endTime: (index + 1) * 15,
-      })),
-    };
-    updateActiveChapter({
-      syncFileName: "sync.json",
-      syncRawJson: JSON.stringify(sample, null, 2),
-      sampleSync: true,
-    });
-  };
-
   const handleCover = (file: File | undefined) => {
     if (!file) return;
     setCoverFile(file);
@@ -674,15 +654,6 @@ export function AdminStoryWizardView() {
                     đọc.
                   </p>
                 </div>
-                {paragraphs.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleGenerateSampleSync}
-                    className="inline-flex min-h-[var(--touch-min)] items-center rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink hover:bg-sage-soft"
-                  >
-                    Tạo sync.json mẫu khớp văn bản
-                  </button>
-                )}
               </div>
 
               {renderChapterSwitcher(false)}

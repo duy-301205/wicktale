@@ -1,12 +1,21 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.classification import StoryFormat, StoryOrigin
 from app.database import get_session
 from app.dependencies import Member
-from app.schemas import ChapterContent, ChapterSummary, Mood, Page, StorySummary
+from app.schemas import (
+    CatalogStory,
+    ChapterContent,
+    ChapterSummary,
+    Mood,
+    Page,
+    StoryCounts,
+)
 from app.services import catalog
 
 router = APIRouter(prefix="/v1/stories", tags=["stories"])
@@ -24,12 +33,12 @@ def stories(
     genre_id: Annotated[str | None, Query(max_length=60)] = None,
     format: StoryFormat | None = None,
     origin: StoryOrigin | None = None,
-) -> Page[StorySummary]:
+) -> Page[CatalogStory]:
     rows = catalog.list_stories(
         session, limit + 1, offset, mood, genre_id, format, origin
     )
     return Page(
-        items=[StorySummary.model_validate(row) for row in rows[:limit]],
+        items=catalog.catalog_entries(session, rows[:limit]),
         limit=limit,
         offset=offset,
         has_more=len(rows) > limit,
@@ -37,11 +46,23 @@ def stories(
 
 
 @router.get("/{slug}")
-def story(slug: str, session: Database) -> StorySummary:
+def story(slug: str, session: Database) -> CatalogStory:
     row = catalog.find_story(session, slug)
     if row is None:
         raise HTTPException(404, "Không tìm thấy truyện.")
-    return StorySummary.model_validate(row)
+    return catalog.catalog_entries(session, [row])[0]
+
+
+class StoryViewWrite(BaseModel):
+    visitor_id: UUID
+
+
+@router.post("/{slug}/views")
+def record_view(slug: str, payload: StoryViewWrite, session: Database) -> StoryCounts:
+    counts = catalog.record_view(session, slug, payload.visitor_id)
+    if counts is None:
+        raise HTTPException(404, "Không tìm thấy truyện.")
+    return counts
 
 
 @router.get("/{slug}/chapters")

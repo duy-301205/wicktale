@@ -2,6 +2,7 @@
 
 import { StoryCover } from "./StoryCover";
 import Link from "next/link";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -11,28 +12,25 @@ import {
   Headphones,
   Lock,
   MessageSquare,
-  Pause,
   Play,
   ShieldCheck,
 } from "lucide-react";
 import { useAuthStore } from "@/features/auth";
-import { usePlayerStore } from "@/features/player";
-import type { MockStory, StoryChapter } from "../types/story";
+import type { Story, StoryChapter } from "../types/story";
 import { formatLabels, originLabels } from "../types/classification";
-import { StoryCommentsSection } from "./StoryCommentsSection";
 import { LiveStoryComments } from "./LiveStoryComments";
 import { StoryBookmarkButton } from "./StoryBookmarkButton";
 import type { ReadingProgress } from "../utils/readingApi";
 
 interface StoryDetailViewProps {
-  readonly story: MockStory;
+  readonly story: Story;
   readonly progress?: ReadingProgress | null;
 }
 
 export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
+  const [commentsCount, setCommentsCount] = useState(story.commentsCount);
   const router = useRouter();
   const { user, hasHydrated } = useAuthStore();
-  const { currentTrack, isPlaying, selectTrack, togglePlay } = usePlayerStore();
   const isLoggedIn = hasHydrated && user !== null;
   const firstChapter = story.chapters[0];
   const resumeChapter =
@@ -43,29 +41,12 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
       : undefined;
   const entryChapter = resumeChapter ?? firstChapter;
 
-  const handlePlayChapter = (chapter: StoryChapter) => {
-    if (story.fromApi) {
-      router.push(`/doc/${story.slug}/${chapter.slug}`);
-      return;
-    }
-    const isSameTrack =
-      currentTrack?.storyId === story.id &&
-      currentTrack?.chapterTitle === chapter.title;
-
-    if (isSameTrack) {
-      togglePlay();
-      return;
-    }
-
-    selectTrack({
-      storyId: story.id,
-      title: story.title,
-      chapterTitle: chapter.title,
-      rightsLabel: story.rightsLabel,
-      durationLabel: chapter.durationLabel,
-      isSyntheticVoice: chapter.isSyntheticVoice,
-    });
-  };
+  const hasAudio = story.chapters.some((chapter) => chapter.hasAudio);
+  const hasSyntheticVoice = story.chapters.some(
+    (chapter) => chapter.hasAudio && chapter.isSyntheticVoice,
+  );
+  const handlePlayChapter = (chapter: StoryChapter) =>
+    router.push(`/doc/${story.slug}/${chapter.slug}`);
 
   return (
     <div className="space-y-8">
@@ -104,7 +85,7 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
                 story.format && formatLabels[story.format],
                 story.origin && originLabels[story.origin],
                 story.rightsLabel,
-                "Giọng đọc tổng hợp",
+                hasSyntheticVoice && "Giọng đọc tổng hợp",
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -133,10 +114,12 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
                 <BookOpen className="h-4 w-4 text-sage" aria-hidden="true" />
                 <span>{story.chapters.length} chương</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
-                <Clock className="h-4 w-4 text-sage" aria-hidden="true" />
-                <span>Tổng thời lượng {story.totalDurationLabel}</span>
-              </span>
+              {hasAudio && (
+                <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+                  <Clock className="h-4 w-4 text-sage" aria-hidden="true" />
+                  <span>Tổng thời lượng {story.totalDurationLabel}</span>
+                </span>
+              )}
               <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
                 <Eye className="h-4 w-4 text-sage" aria-hidden="true" />
                 <span>{story.viewsCount} lượt xem</span>
@@ -146,13 +129,9 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
                   className="h-4 w-4 text-sage"
                   aria-hidden="true"
                 />
-                {story.fromApi ? (
-                  <a href="#comments" className="hover:underline">
-                    Bình luận
-                  </a>
-                ) : (
-                  <span>{story.comments.length} bình luận</span>
-                )}
+                <a href="#comments" className="hover:underline">
+                  {commentsCount} bình luận
+                </a>
               </span>
             </div>
 
@@ -173,17 +152,19 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
                       {resumeChapter ? "Đọc tiếp" : "Đọc từ chương 1"}
                     </span>
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => handlePlayChapter(entryChapter)}
-                    className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-page px-5 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
-                  >
-                    <Headphones
-                      className="h-4 w-4 text-sage"
-                      aria-hidden="true"
-                    />
-                    <span>Nghe audio</span>
-                  </button>
+                  {entryChapter.hasAudio && (
+                    <button
+                      type="button"
+                      onClick={() => handlePlayChapter(entryChapter)}
+                      className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-page px-5 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+                    >
+                      <Headphones
+                        className="h-4 w-4 text-sage"
+                        aria-hidden="true"
+                      />
+                      <span>Nghe audio</span>
+                    </button>
+                  )}
                 </>
               ) : (
                 <Link
@@ -194,7 +175,7 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
                   <span>Đăng nhập để đọc &amp; nghe</span>
                 </Link>
               )}
-              {story.fromApi && user && isLoggedIn && (
+              {user && isLoggedIn && (
                 <StoryBookmarkButton
                   key={`${user.id}/${story.slug}`}
                   slug={story.slug}
@@ -222,11 +203,6 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
 
             <ul className="mt-4 divide-y divide-line">
               {story.chapters.map((chapter) => {
-                const isCurrent =
-                  currentTrack?.storyId === story.id &&
-                  currentTrack?.chapterTitle === chapter.title;
-                const isCurrentPlaying = isCurrent && isPlaying;
-
                 return (
                   <li
                     key={chapter.id}
@@ -236,13 +212,12 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
                       <p className="text-sm font-semibold text-ink">
                         {chapter.title}
                       </p>
-                      <p className="mt-0.5 text-xs text-ink-secondary">
-                        Thời lượng:{" "}
-                        <span className="font-mono tabular-nums">
+                      {chapter.hasAudio && (
+                        <p className="mt-0.5 text-xs text-ink-secondary">
                           {chapter.durationLabel}
-                        </span>{" "}
-                        • Giọng {chapter.voice}
-                      </p>
+                          {chapter.voice && ` · Giọng ${chapter.voice}`}
+                        </p>
+                      )}
                     </div>
 
                     {isLoggedIn ? (
@@ -257,25 +232,19 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
                           />
                           <span>Đọc</span>
                         </Link>
-                        <button
-                          type="button"
-                          onClick={() => handlePlayChapter(chapter)}
-                          className={`inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border px-4 text-xs font-semibold transition-colors ${
-                            isCurrentPlaying
-                              ? "border-lantern bg-lantern-soft/75 text-ink"
-                              : "border-line bg-page text-ink hover:border-line-strong hover:bg-sage-soft"
-                          }`}
-                        >
-                          {isCurrentPlaying ? (
-                            <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                          ) : (
+                        {chapter.hasAudio && (
+                          <button
+                            type="button"
+                            onClick={() => handlePlayChapter(chapter)}
+                            className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink hover:border-line-strong"
+                          >
                             <Play
                               className="h-3.5 w-3.5 fill-current text-sage"
                               aria-hidden="true"
                             />
-                          )}
-                          <span>{isCurrentPlaying ? "Đang phát" : "Nghe"}</span>
-                        </button>
+                            <span>Nghe</span>
+                          </button>
+                        )}
                       </div>
                     ) : (
                       <Link
@@ -293,14 +262,11 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
           </section>
 
           {/* Bình luận */}
-          {story.fromApi ? (
-            <LiveStoryComments
-              key={`${story.slug}/${user?.id ?? "guest"}`}
-              slug={story.slug}
-            />
-          ) : (
-            <StoryCommentsSection initialComments={story.comments} />
-          )}
+          <LiveStoryComments
+            key={`${story.slug}/${user?.id ?? "guest"}`}
+            slug={story.slug}
+            onCountChange={setCommentsCount}
+          />
         </div>
 
         {/* Thông tin nguồn & bản quyền */}

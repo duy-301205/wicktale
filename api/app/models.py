@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import (
@@ -80,6 +80,16 @@ class Story(Base):
     updated_by: Mapped[str | None] = mapped_column(String(100))
 
 
+class StoryView(Base):
+    __tablename__ = "story_views"
+
+    story_id: Mapped[int] = mapped_column(
+        ForeignKey("stories.id", ondelete="CASCADE"), primary_key=True
+    )
+    visitor_id: Mapped[UUID] = mapped_column(primary_key=True)
+    viewed_on: Mapped[date] = mapped_column(primary_key=True)
+
+
 class Chapter(Base):
     __tablename__ = "chapters"
     __table_args__ = (
@@ -102,6 +112,10 @@ class Chapter(Base):
     audio_key: Mapped[str | None] = mapped_column(Text)
     sync_key: Mapped[str | None] = mapped_column(Text)
     audio_stale: Mapped[bool] = mapped_column(server_default=text("false"))
+
+    @property
+    def has_audio(self) -> bool:
+        return bool(self.audio_key)
 
 
 class Progress(Base):

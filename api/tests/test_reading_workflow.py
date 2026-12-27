@@ -199,6 +199,8 @@ def test_reading_workflow(session: Session, monkeypatch: pytest.MonkeyPatch) -> 
         assert created.status_code == 201
         story_admin = f"/v1/admin/stories/{created.json()['id']}"
         assert client.get(story_path).status_code == 404
+        viewer = {"visitor_id": str(uuid4())}
+        assert client.post(f"{story_path}/views", json=viewer).status_code == 404
         cover_path = f"{story_admin}/cover/upload"
         cover = client.post(cover_path, json={"sha256": "b" * 64})
         assert cover.status_code == 200
@@ -298,6 +300,16 @@ def test_reading_workflow(session: Session, monkeypatch: pytest.MonkeyPatch) -> 
         app.dependency_overrides.pop(authenticated_user)
         assert client.get(media_path).status_code == 401
         assert client.get(story_path).json()["cover_key"] == cover_key
+        for _ in range(2):
+            view = client.post(f"{story_path}/views", json=viewer)
+            assert view.status_code == 200
+            assert view.json()["views_count"] == 1
+        assert (
+            client.post(
+                f"{story_path}/views", json={"visitor_id": str(uuid4())}
+            ).json()["views_count"]
+            == 2
+        )
         app.dependency_overrides[authenticated_user] = lambda: reader
         assert client.post(cover_path, json={"sha256": "b" * 64}).status_code == 403
         media = client.get(media_path)
@@ -360,6 +372,24 @@ def test_reading_workflow(session: Session, monkeypatch: pytest.MonkeyPatch) -> 
             comment_list, json={"content": "Một bình luận thử nghiệm."}
         )
         assert comment.status_code == 201
+        assert (
+            client.get(comment_list, params={"limit": 1, "offset": 10}).json()["total"]
+            == 1
+        )
+        public_story = client.get(story_path).json()
+        assert public_story["comments_count"] == 1
+        assert public_story["views_count"] == 2
+        assert public_story["chapter_count"] == 1
+        assert (
+            client.get(f"{story_path}/chapters").json()["items"][0]["has_audio"] is True
+        )
+        listed_story = next(
+            row
+            for row in client.get("/v1/stories?limit=100").json()["items"]
+            if row["slug"] == slug
+        )
+        assert listed_story["comments_count"] == 1 and listed_story["views_count"] == 2
+        assert listed_story["chapter_count"] == 1
         comment_id = comment.json()["id"]
         comment_path = f"{comment_list}/{comment_id}"
         moderation = f"/v1/admin/comments/{comment_id}"
@@ -392,6 +422,7 @@ def test_reading_workflow(session: Session, monkeypatch: pytest.MonkeyPatch) -> 
             == 204
         )
         assert client.get(comment_list).json()["items"] == []
+        assert client.get(story_path).json()["comments_count"] == 0
         hidden = client.get("/v1/admin/comments?hidden=true").json()["items"]
         assert any(
             item["id"] == comment_id and item["story_slug"] == slug for item in hidden

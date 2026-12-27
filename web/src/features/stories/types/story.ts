@@ -21,18 +21,11 @@ export interface StoryChapter {
   readonly durationLabel: string;
   readonly voice: string;
   readonly isSyntheticVoice: boolean;
+  readonly hasAudio: boolean;
   readonly segments: readonly SyncSegment[];
 }
 
-export interface StoryComment {
-  readonly id: string;
-  readonly authorName: string;
-  readonly createdAtLabel: string;
-  readonly content: string;
-}
-
-export interface MockStory extends Partial<StoryClassification> {
-  readonly fromApi?: boolean;
+export interface Story extends Partial<StoryClassification> {
   readonly id: string;
   readonly slug: string;
   readonly title: string;
@@ -49,7 +42,7 @@ export interface MockStory extends Partial<StoryClassification> {
   readonly coverNote: string;
   readonly viewsCount: number;
   readonly commentsCount: number;
-  readonly comments: readonly StoryComment[];
+  readonly chapterCount: number;
   readonly totalDurationLabel: string;
   readonly chapters: readonly StoryChapter[];
 }

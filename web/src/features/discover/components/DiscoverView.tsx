@@ -31,15 +31,21 @@ export function DiscoverView() {
   const [catalog, setCatalog] = useState<ReturnType<typeof getCatalogStories>>(
     [],
   );
+  const [catalogStatus, setCatalogStatus] = useState<
+    "loading" | "ready" | "failed"
+  >("loading");
 
   useEffect(() => {
     const controller = new AbortController();
     void loadCatalog(controller.signal).then(
       (stories) => {
-        if (!controller.signal.aborted) setCatalog(getCatalogStories(stories));
+        if (!controller.signal.aborted) {
+          setCatalog(getCatalogStories(stories));
+          setCatalogStatus("ready");
+        }
       },
       () => {
-        if (!controller.signal.aborted) setCatalog(getCatalogStories());
+        if (!controller.signal.aborted) setCatalogStatus("failed");
       },
     );
     return () => controller.abort();
@@ -160,7 +166,15 @@ export function DiscoverView() {
       </div>
 
       {/* Danh sách thẻ truyện (bấm vào để mở trang Chi tiết) */}
-      {filteredStories.length === 0 ? (
+      {catalogStatus === "loading" ? (
+        <p role="status" className="text-sm text-ink-secondary">
+          Đang tải kho truyện…
+        </p>
+      ) : catalogStatus === "failed" ? (
+        <p role="alert" className="text-sm text-error">
+          Chưa thể tải kho truyện. Vui lòng tải lại trang.
+        </p>
+      ) : filteredStories.length === 0 ? (
         <div className="rounded-lg border border-line bg-surface p-8 text-center shadow-[var(--shadow-soft)]">
           <p className="text-base font-semibold text-ink">
             Chưa tìm thấy truyện phù hợp với bộ lọc này.

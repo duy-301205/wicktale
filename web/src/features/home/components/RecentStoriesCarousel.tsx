@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { StoryCover, type MockStory } from "@/features/stories";
+import { StoryCover, type Story } from "@/features/stories";
 
 const control =
   "inline-flex size-[var(--touch-min)] cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-ink hover:bg-sage-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern";
@@ -11,7 +11,7 @@ const control =
 export function RecentStoriesCarousel({
   stories,
 }: {
-  stories: readonly MockStory[];
+  stories: readonly Story[];
 }) {
   const [index, setIndex] = useState(0);
   const [pointing, setPointing] = useState(false);

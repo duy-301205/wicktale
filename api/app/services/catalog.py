@@ -1,7 +1,13 @@
+from datetime import UTC, datetime
+from uuid import UUID
+
 from sqlalchemy import Select, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models import Chapter, Story
+from app.models import Chapter, Story, StoryView
+from app.schemas import CatalogStory, StoryCounts, StorySummary
+from app.services.comments import public_counts
 
 
 def published_stories() -> Select[Story]:
@@ -37,6 +43,68 @@ def list_stories(
 
 def find_story(session: Session, slug: str) -> Story | None:
     return session.scalar(published_stories().where(Story.slug == slug))
+
+
+def catalog_entries(session: Session, stories: list[Story]) -> list[CatalogStory]:
+    if not stories:
+        return []
+    ids = [story.id for story in stories]
+    counts = story_counts(session, ids)
+    chapters = {
+        story_id: count
+        for story_id, count in session.execute(
+            select(Chapter.story_id, func.count())
+            .where(Chapter.story_id.in_(ids))
+            .group_by(Chapter.story_id)
+        )
+    }
+    return [
+        CatalogStory(
+            **StorySummary.model_validate(story).model_dump(),
+            **counts[story.id].model_dump(),
+            chapter_count=chapters.get(story.id, 0),
+        )
+        for story in stories
+    ]
+
+
+def story_counts(session: Session, ids: list[int]) -> dict[int, StoryCounts]:
+    views = dict(
+        session.execute(
+            select(StoryView.story_id, func.count())
+            .where(StoryView.story_id.in_(ids))
+            .group_by(StoryView.story_id)
+        )
+        .tuples()
+        .all()
+    )
+    comments = public_counts(session, ids)
+    return {
+        story_id: StoryCounts(
+            views_count=views.get(story_id, 0), comments_count=comments.get(story_id, 0)
+        )
+        for story_id in ids
+    }
+
+
+def record_view(session: Session, slug: str, visitor_id: UUID) -> StoryCounts | None:
+    story_id = session.scalar(
+        published_stories()
+        .with_only_columns(Story.id)
+        .where(Story.slug == slug)
+        .with_for_update(read=True, key_share=True)
+    )
+    if story_id is None:
+        return None
+    session.execute(
+        insert(StoryView)
+        .values(
+            story_id=story_id, visitor_id=visitor_id, viewed_on=datetime.now(UTC).date()
+        )
+        .on_conflict_do_nothing()
+    )
+    session.commit()
+    return story_counts(session, [story_id])[story_id]
 
 
 def list_chapters(

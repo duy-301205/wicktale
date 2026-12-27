@@ -1,6 +1,7 @@
 "use client";
 
 import Image, { type ImageProps } from "next/image";
+import { BookOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { buildCoverUrl } from "../utils/coverUrl";
 
@@ -50,18 +51,27 @@ export function StoryCover({
       ? cover.url
       : undefined;
   const remoteUrl = remoteSource !== failedUrl ? remoteSource : undefined;
-  const fallback = src.startsWith("https://")
-    ? "/covers/ngon-den-duoi-hien-mua.jpg"
-    : src;
+  const imageSrc = remoteUrl ?? (src.startsWith("https://") ? "" : src);
+  if (!imageSrc || imageSrc === failedUrl) {
+    return (
+      <div
+        className="absolute inset-0 grid place-items-center bg-sage-soft text-sage"
+        role="img"
+        aria-label={alt}
+      >
+        <BookOpen aria-hidden="true" className="h-1/3 w-1/3 max-w-12" />
+      </div>
+    );
+  }
 
   return (
     <Image
       {...props}
       alt={alt}
-      src={remoteUrl ?? fallback}
+      src={imageSrc}
       unoptimized={Boolean(remoteUrl) || props.unoptimized}
       onError={(event) => {
-        if (remoteUrl) setFailedUrl(remoteUrl);
+        setFailedUrl(imageSrc);
         onError?.(event);
       }}
     />

@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getAccessToken, useAuthStore } from "@/features/auth";
 import { getPlaybackTime, usePlayerStore } from "@/features/player";
-import type { MockStory, StoryChapter } from "../types/story";
+import type { Story, StoryChapter } from "../types/story";
 import { writeProgress, type ReadingProgress } from "../utils/readingApi";
 import { findActiveSegmentIndex } from "../utils/syncUtils";
 
 export function useChapterProgress(
-  story: MockStory,
+  story: Story,
   chapter: StoryChapter,
   initial: ReadingProgress | null | undefined,
 ) {
   const userId = useAuthStore((state) => state.user?.id);
-  const enabled = Boolean(story.fromApi && userId);
+  const enabled = Boolean(userId);
   const lastChapter = story.chapters.at(-1)?.slug === chapter.slug;
   const completed = useRef(initial?.completed ?? false);
   const latest = useRef("");

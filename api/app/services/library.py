@@ -57,6 +57,7 @@ def list_library(
                 Chapter.duration_seconds,
                 Chapter.voice,
                 Chapter.is_synthetic_voice,
+                Chapter.audio_key,
             )
         )
         .outerjoin(

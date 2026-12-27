@@ -8,7 +8,7 @@ import {
   formatPlaybackTime,
   loadReadingQueue,
   StoryCover,
-  type MockStory,
+  type Story,
 } from "@/features/stories";
 import { GENRE_CATEGORIES, HOME_COPY } from "../data/homeCopy";
 import { AmbientMixerCard } from "./AmbientMixerCard";
@@ -21,7 +21,10 @@ function ResumeCard({ entry }: { entry: ReadingEntry }) {
   const { story, chapter, progress } = entry;
   const duration = chapter.durationSeconds;
   const seconds = Math.max(0, Math.min(duration, progress.positionSeconds));
-  const percent = duration > 0 ? Math.round((seconds / duration) * 100) : null;
+  const percent =
+    chapter.hasAudio && duration > 0
+      ? Math.round((seconds / duration) * 100)
+      : null;
   return (
     <article className="flex flex-col items-start gap-4 rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)] sm:flex-row sm:items-center sm:p-7">
       <div className="relative h-60 w-44 shrink-0 overflow-hidden rounded-md border border-line bg-sage-soft">
@@ -63,7 +66,7 @@ function ResumeCard({ entry }: { entry: ReadingEntry }) {
           href={`/doc/${story.slug}/${chapter.slug}`}
           className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-lantern px-4 text-xs font-bold text-on-accent hover:bg-lantern-hover"
         >
-          {HOME_COPY.continue}
+          {chapter.hasAudio ? HOME_COPY.continue : "Đọc tiếp"}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
@@ -76,7 +79,7 @@ export function DashboardView({
   featured,
 }: {
   user: AuthUser;
-  featured: readonly MockStory[] | null;
+  featured: readonly Story[] | null;
 }) {
   const [entries, setEntries] = useState<ReadingEntry[]>();
   const [failed, setFailed] = useState(false);

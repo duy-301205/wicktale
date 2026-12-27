@@ -1,10 +1,22 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Comment, Story, User
+
+
+def public_counts(session: Session, story_ids: list[int]) -> dict[int, int]:
+    return dict(
+        session.execute(
+            select(Comment.story_id, func.count())
+            .where(Comment.story_id.in_(story_ids), Comment.hidden_at.is_(None))
+            .group_by(Comment.story_id)
+        )
+        .tuples()
+        .all()
+    )
 
 
 def list_comments(

@@ -211,7 +211,9 @@ export function LibraryView() {
             const primaryLabel = progress?.completed
               ? "Đọc lại"
               : progress && chapter
-                ? "Đọc & nghe tiếp"
+                ? chapter.hasAudio
+                  ? "Đọc & nghe tiếp"
+                  : "Đọc tiếp"
                 : "Mở truyện";
             const href =
               chapter && !progress?.completed
@@ -240,9 +242,11 @@ export function LibraryView() {
                       <span className="rounded-pill bg-sage-soft px-2.5 py-0.5 text-[10px] font-semibold text-ink">
                         {story.genreLabel}
                       </span>
-                      <span className="font-mono text-[11px] text-ink-secondary tabular-nums">
-                        {chapter?.durationLabel}
-                      </span>
+                      {chapter?.hasAudio && (
+                        <span className="font-mono text-[11px] text-ink-secondary tabular-nums">
+                          {chapter.durationLabel}
+                        </span>
+                      )}
                     </div>
 
                     <h2 className="line-clamp-1 text-base font-bold text-ink">
@@ -259,20 +263,25 @@ export function LibraryView() {
                 </div>
 
                 <div className="space-y-3">
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[11px] text-ink-secondary">
-                      <span>Tiến độ</span>
-                      <span className="font-mono tabular-nums">
-                        {progressPercent}%
-                      </span>
+                  {(progress?.completed ||
+                    Boolean(
+                      chapter?.hasAudio && chapter.durationSeconds > 0,
+                    )) && (
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] text-ink-secondary">
+                        <span>Tiến độ</span>
+                        <span className="font-mono tabular-nums">
+                          {progressPercent}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-pill bg-subtle">
+                        <div
+                          className="h-full rounded-pill bg-sage-track"
+                          style={{ width: `${progressPercent}%` }}
+                        />
+                      </div>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-pill bg-subtle">
-                      <div
-                        className="h-full rounded-pill bg-sage-track"
-                        style={{ width: `${progressPercent}%` }}
-                      />
-                    </div>
-                  </div>
+                  )}
 
                   <div className="flex items-center gap-2">
                     <Link

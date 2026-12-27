@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import type { MockStory } from "@/features/stories";
+import type { Story } from "@/features/stories";
 import { RecentStoriesCarousel } from "./RecentStoriesCarousel";
 import { HOME_COPY } from "../data/homeCopy";
 
 export function HeroShowcase({
   featured,
 }: {
-  featured: readonly MockStory[] | null;
+  featured: readonly Story[] | null;
 }) {
   return (
     <section
