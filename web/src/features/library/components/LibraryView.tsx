@@ -123,16 +123,7 @@ export function LibraryView() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            Tủ sách của tôi
-          </h1>
-          <p className="text-sm text-ink-secondary sm:text-base">
-            Theo dõi tiến độ đọc, nghe tiếp chương dở và các truyện bạn đã lưu.
-          </p>
-        </div>
-      </header>
+      <h1 className="sr-only">Tủ sách của tôi</h1>
 
       {removeFailed && (
         <p role="alert" className="text-sm text-error">

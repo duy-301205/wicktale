@@ -47,57 +47,47 @@ export function AmbientView() {
   } = useAmbientStore();
 
   return (
-    <div className="space-y-8">
-      {/* Tiêu đề & nút bật/tắt tổng */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            Bộ trộn âm thanh nền
-          </h1>
-          <p className="text-sm text-ink-secondary sm:text-base">
-            Phối hợp các lớp âm thanh thiên nhiên tách biệt hoàn toàn với giọng
-            đọc.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={toggleEnabled}
-            aria-pressed={isEnabled}
-            className={`inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill px-5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
-              isEnabled
-                ? "bg-lantern text-on-accent shadow-xs"
-                : "border border-line bg-surface text-ink hover:border-line-strong hover:bg-sage-soft"
-            }`}
-          >
-            {isEnabled ? (
-              <Volume2 className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <VolumeX className="h-4 w-4 text-sage" aria-hidden="true" />
-            )}
-            <span>{isEnabled ? "Đang bật âm thanh nền" : "Bật âm thanh nền"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={resetVolumes}
-            className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-surface px-4 text-xs font-semibold text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Mặc định</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Các không gian chọn nhanh (Presets) */}
+    <div className="space-y-6">
+      <h1 className="sr-only">Bộ trộn âm thanh nền</h1>
       <section aria-labelledby="preset-heading" className="space-y-3">
-        <h2
-          id="preset-heading"
-          className="text-lg font-bold tracking-tight text-ink"
-        >
-          Không gian gợi ý
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h2
+            id="preset-heading"
+            className="text-lg font-bold tracking-tight text-ink"
+          >
+            Không gian gợi ý
+          </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={toggleEnabled}
+              aria-pressed={isEnabled}
+              className={`inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill px-5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
+                isEnabled
+                  ? "bg-lantern text-on-accent shadow-xs"
+                  : "border border-line bg-surface text-ink hover:border-line-strong hover:bg-sage-soft"
+              }`}
+            >
+              {isEnabled ? (
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <VolumeX className="h-4 w-4 text-sage" aria-hidden="true" />
+              )}
+              <span>
+                {isEnabled ? "Đang bật âm thanh nền" : "Bật âm thanh nền"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={resetVolumes}
+              className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-surface px-4 text-xs font-semibold text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Mặc định</span>
+            </button>
+          </div>
+        </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {AMBIENT_PRESETS.map((preset) => {
@@ -108,7 +98,7 @@ export function AmbientView() {
                 type="button"
                 onClick={() => applyPreset(preset)}
                 aria-pressed={active}
-                className={`flex min-h-[104px] flex-col justify-between rounded-lg border p-4 text-left shadow-[var(--shadow-soft)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
+                className={`flex min-h-24 flex-col items-start gap-1.5 rounded-lg border p-3.5 text-left shadow-[var(--shadow-soft)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
                   active
                     ? "border-lantern bg-lantern-soft/35"
                     : "border-line bg-surface hover:border-line-strong hover:bg-sage-soft/45"
@@ -117,7 +107,7 @@ export function AmbientView() {
                 <span className="text-sm font-bold text-ink">
                   {preset.title}
                 </span>
-                <span className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
+                <span className="text-xs leading-relaxed text-ink-secondary">
                   {preset.description}
                 </span>
               </button>
@@ -128,7 +118,7 @@ export function AmbientView() {
 
       {/* Lưới chỉnh từng lớp âm thanh */}
       <section aria-labelledby="channels-heading" className="space-y-3">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <h2
             id="channels-heading"
             className="text-lg font-bold tracking-tight text-ink"
@@ -140,7 +130,7 @@ export function AmbientView() {
           </span>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {AMBIENT_CHANNELS.map((channel) => {
             const Icon = getChannelIcon(channel.id);
             const volume = volumes[channel.id] ?? 0;
@@ -150,7 +140,7 @@ export function AmbientView() {
             return (
               <article
                 key={channel.id}
-                className={`rounded-lg border p-5 shadow-[var(--shadow-soft)] transition-colors ${
+                className={`rounded-lg border p-4 shadow-[var(--shadow-soft)] transition-colors ${
                   isActive
                     ? "border-line-strong bg-surface"
                     : "border-line bg-surface/85"

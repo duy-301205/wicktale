@@ -80,12 +80,7 @@ export function DiscoverView() {
 
   return (
     <div className="space-y-6">
-      {/* Tiêu đề trang */}
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-          Khám phá kho truyện
-        </h1>
-      </header>
+      <h1 className="sr-only">Khám phá kho truyện</h1>
 
       <section
         aria-label="Bộ lọc và tìm kiếm truyện"
