@@ -33,10 +33,11 @@ def stories(
     genre_id: Annotated[str | None, Query(max_length=60)] = None,
     format: StoryFormat | None = None,
     origin: StoryOrigin | None = None,
+    has_audio: bool | None = None,
     q: Annotated[str, Query(max_length=255)] = "",
 ) -> Page[CatalogStory]:
     rows = catalog.list_stories(
-        session, limit + 1, offset, mood, genre_id, format, origin, q.strip()
+        session, limit + 1, offset, mood, genre_id, format, origin, q.strip(), has_audio
     )
     return Page(
         items=catalog.catalog_entries(session, rows[:limit]),

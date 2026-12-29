@@ -1,6 +1,6 @@
 import os
 from collections.abc import Iterator
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -11,8 +11,8 @@ from sqlalchemy.orm import Session
 from app.database import get_engine, get_session
 from app.dependencies import authenticated_user
 from app.main import app
-from app.models import Bookmark, Chapter, Progress, Story, User
-from app.services import auth, storage
+from app.models import Bookmark, Chapter, ListeningSession, Progress, Story, User
+from app.services import auth, reading_stats, storage
 from app.services.storage import r2_signer
 
 pytestmark = pytest.mark.skipif(
@@ -34,6 +34,53 @@ def session() -> Iterator[Session]:
             app.dependency_overrides.pop(get_session, None)
             app.dependency_overrides.pop(authenticated_user, None)
             transaction.rollback()
+
+
+def test_today_activity(session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    user = User(id=uuid4(), email="activity@example.com", name="Reader")
+    session.add(user)
+    session.flush()
+    app.dependency_overrides[authenticated_user] = lambda: user
+    listening_id = uuid4()
+    session.add(
+        ListeningSession(user_id=user.id, session_id=listening_id, elapsed_ms=12000)
+    )
+    session.flush()
+
+    today = date(2026, 12, 29)
+    day = today - timedelta(days=1)
+    monkeypatch.setattr(reading_stats, "activity_date", lambda: day)
+    reading_path = f"/v1/me/reading-sessions/{uuid4()}"
+    listening_path = f"/v1/me/listening-sessions/{listening_id}"
+    with TestClient(app) as client:
+        assert client.get("/v1/me/activity/today").json()["listening_seconds"] == 0
+        assert client.put(reading_path, json={"elapsed_ms": 10000}).status_code == 204
+        day = today
+        before = client.get("/v1/me/activity/today").json()
+        assert (before["reading_seconds"], before["streak_days"]) == (0, 1)
+
+        for elapsed in (610000, 610000, 10000):
+            assert (
+                client.put(reading_path, json={"elapsed_ms": elapsed}).status_code
+                == 204
+            )
+        assert (
+            client.put(listening_path, json={"elapsed_ms": 612000}).status_code == 204
+        )
+        assert client.get("/v1/me/activity/today").json() == {
+            "date": today.isoformat(),
+            "reading_seconds": 600,
+            "listening_seconds": 600,
+            "streak_days": 2,
+            "daily_goal": {
+                "target_seconds": 1200,
+                "progress_seconds": 1200,
+                "completed": True,
+            },
+        }
+        assert client.get("/v1/me/reading-stats").json()["listening_seconds"] == 612
+        day = today + timedelta(days=2)
+        assert client.get("/v1/me/activity/today").json()["streak_days"] == 0
 
 
 def test_reading_queue_uses_latest_progress(session: Session) -> None:

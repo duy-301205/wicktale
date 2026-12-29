@@ -175,8 +175,13 @@ export async function loadCatalog(query: URLSearchParams, signal: AbortSignal) {
   };
 }
 
-export async function loadRecentStories(signal: AbortSignal): Promise<Story[]> {
-  const page = record(await storyRequest("/v1/stories?limit=7", signal));
+export async function loadRecentStories(
+  signal: AbortSignal,
+  limit = 7,
+): Promise<Story[]> {
+  const page = record(
+    await storyRequest(`/v1/stories?limit=${limit}`, signal),
+  );
   if (!Array.isArray(page.items)) throw new Error("Invalid story page");
   return page.items.map((row) => parseStory(row));
 }

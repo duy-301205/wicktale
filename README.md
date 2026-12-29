@@ -196,6 +196,8 @@ chưa có hoặc tải lỗi.
 | `GET /v1/me/reading-stats` | Số truyện đang đọc, đã hoàn thành và tổng thời gian nghe của tài khoản hiện tại |
 | `PUT /v1/me/library/{slug}`, `DELETE /v1/me/library/{slug}` | Lưu hoặc bỏ lưu truyện |
 | `GET /v1/me/progress/{slug}`, `PUT /v1/me/progress/{slug}` | Lấy hoặc cập nhật vị trí đọc/nghe bằng `chapter_slug`, `segment_id`, `position_seconds` và `completed` |
+| `GET /v1/me/activity/today` | Thời gian đọc, nghe, chuỗi ngày hoạt động và tiến độ mục tiêu hôm nay |
+| `PUT /v1/me/reading-sessions/{session_id}`, `PUT /v1/me/listening-sessions/{session_id}` | Ghi thời lượng tích lũy `elapsed_ms` của phiên có ID UUID |
 | `GET /v1/stories/{slug}/comments` | Xem bình luận đã phân trang trên truyện đã xuất bản |
 | `POST /v1/stories/{slug}/comments` | Thành viên đăng bình luận bằng trường `content` |
 | `PATCH /v1/stories/{slug}/comments/{comment_id}` | Tác giả bình luận sửa nội dung |
@@ -207,6 +209,12 @@ chưa có hoặc tải lỗi.
 Trình phát ghi thời gian nghe thực tế từ khi bật tính năng này. Tiến độ cũ
 tiếp tục dùng để đếm số truyện. Các mốc tua và thời gian phát trước đó không
 được cộng vào thời gian nghe.
+
+Thống kê hôm nay tính theo UTC+7, với mục tiêu chung là 20 phút đọc và nghe.
+Chuỗi hoạt động đếm các ngày liên tiếp có thời lượng ghi nhận, tính đến hôm qua
+nếu hôm nay chưa có hoạt động. Khi nhận một bản ghi phiên, API cộng phần thời
+gian tăng thêm vào ngày nhận và bỏ qua bản ghi trùng hoặc cũ hơn. Thời lượng
+nghe đã lưu trước migration vẫn nằm trong tổng toàn thời gian.
 
 Bình luận đã ẩn chỉ xuất hiện trong khu quản trị `/admin/binh-luan`.
 

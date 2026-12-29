@@ -30,6 +30,9 @@ interface StoryDetailViewProps {
 
 export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
   const [commentsCount, setCommentsCount] = useState(story.commentsCount);
+  const [activeTab, setActiveTab] = useState<"chapters" | "comments">(
+    "chapters",
+  );
   const [chapterPage, setChapterPage] = useState(0);
   const chapterOffset = chapterPage * 20;
   const router = useRouter();
@@ -132,7 +135,11 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
                   className="h-4 w-4 text-sage"
                   aria-hidden="true"
                 />
-                <a href="#comments" className="hover:underline">
+                <a
+                  href="#story-tabs"
+                  onClick={() => setActiveTab("comments")}
+                  className="hover:underline"
+                >
                   {commentsCount} bình luận
                 </a>
               </span>
@@ -189,94 +196,146 @@ export function StoryDetailView({ story, progress }: StoryDetailViewProps) {
         </div>
       </section>
 
-      {/* Bố cục 2 cột: Danh sách chương + Bình luận | Nguồn & Bản quyền */}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="space-y-6">
-          {/* Danh sách chương */}
-          <section
-            aria-labelledby="chapters-heading"
-            className="rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)] sm:p-6"
+      {/* Bố cục 2 cột: Tab Chương & Đánh giá | Nguồn & Bản quyền */}
+      <div
+        id="story-tabs"
+        className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
+      >
+        <div className="space-y-4">
+          {/* Thanh chuyển tab giữa Danh sách chương và Đánh giá */}
+          <div
+            role="tablist"
+            aria-label="Chương và đánh giá"
+            className="inline-flex flex-wrap items-center gap-1.5 rounded-pill border border-line bg-surface p-1 shadow-[var(--shadow-soft)]"
           >
-            <h2
-              id="chapters-heading"
-              className="text-lg font-bold tracking-tight text-ink"
+            <button
+              type="button"
+              role="tab"
+              id="tab-chapters"
+              aria-selected={activeTab === "chapters"}
+              aria-controls="panel-chapters"
+              onClick={() => setActiveTab("chapters")}
+              className={`inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-pill px-4 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern sm:text-sm ${
+                activeTab === "chapters"
+                  ? "bg-sage-soft text-ink"
+                  : "text-ink-secondary hover:text-ink"
+              }`}
             >
-              Danh sách chương ({story.chapters.length})
-            </h2>
+              <BookOpen className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
+              <span>Danh sách chương ({story.chapters.length})</span>
+            </button>
 
-            <ul className="mt-4 divide-y divide-line">
-              {story.chapters
-                .slice(chapterOffset, chapterOffset + 20)
-                .map((chapter) => {
-                  return (
-                    <li
-                      key={chapter.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-1 last:pb-1"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-ink">
-                          {chapter.title}
-                        </p>
-                        {chapter.hasAudio && (
-                          <p className="mt-0.5 text-xs text-ink-secondary">
-                            {chapter.durationLabel}
-                            {chapter.voice && ` · Giọng ${chapter.voice}`}
+            <button
+              type="button"
+              role="tab"
+              id="tab-comments"
+              aria-selected={activeTab === "comments"}
+              aria-controls="panel-comments"
+              onClick={() => setActiveTab("comments")}
+              className={`inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-pill px-4 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern sm:text-sm ${
+                activeTab === "comments"
+                  ? "bg-sage-soft text-ink"
+                  : "text-ink-secondary hover:text-ink"
+              }`}
+            >
+              <MessageSquare
+                className="h-3.5 w-3.5 text-sage"
+                aria-hidden="true"
+              />
+              <span>Đánh giá ({commentsCount})</span>
+            </button>
+          </div>
+
+          {activeTab === "chapters" ? (
+            <section
+              id="panel-chapters"
+              role="tabpanel"
+              aria-labelledby="tab-chapters"
+              className="rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)] sm:p-6"
+            >
+              <h2 className="font-serif text-lg font-bold tracking-tight text-ink">
+                Danh sách chương ({story.chapters.length})
+              </h2>
+
+              <ul className="mt-4 divide-y divide-line">
+                {story.chapters
+                  .slice(chapterOffset, chapterOffset + 20)
+                  .map((chapter) => {
+                    return (
+                      <li
+                        key={chapter.id}
+                        className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-1 last:pb-1"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-ink">
+                            {chapter.title}
                           </p>
-                        )}
-                      </div>
-
-                      {isLoggedIn ? (
-                        <div className="flex items-center gap-2">
-                          <Link
-                            href={`/doc/${story.slug}/${chapter.slug}`}
-                            className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft"
-                          >
-                            <BookOpen
-                              className="h-3.5 w-3.5 text-sage"
-                              aria-hidden="true"
-                            />
-                            <span>Đọc</span>
-                          </Link>
                           {chapter.hasAudio && (
-                            <button
-                              type="button"
-                              onClick={() => handlePlayChapter(chapter)}
-                              className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink hover:border-line-strong"
-                            >
-                              <Play
-                                className="h-3.5 w-3.5 fill-current text-sage"
-                                aria-hidden="true"
-                              />
-                              <span>Nghe</span>
-                            </button>
+                            <p className="mt-0.5 text-xs text-ink-secondary">
+                              {chapter.durationLabel}
+                              {chapter.voice && ` · Giọng ${chapter.voice}`}
+                            </p>
                           )}
                         </div>
-                      ) : (
-                        <Link
-                          href={`/dang-nhap?next=${encodeURIComponent(`/truyen/${story.slug}`)}`}
-                          className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
-                        >
-                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Khóa</span>
-                        </Link>
-                      )}
-                    </li>
-                  );
-                })}
-            </ul>
-            <PaginationControls
-              page={chapterPage}
-              hasMore={chapterOffset + 20 < story.chapters.length}
-              onChange={setChapterPage}
-            />
-          </section>
 
-          {/* Bình luận */}
-          <LiveStoryComments
-            key={`${story.slug}/${user?.id ?? "guest"}`}
-            slug={story.slug}
-            onCountChange={setCommentsCount}
-          />
+                        {isLoggedIn ? (
+                          <div className="flex items-center gap-2">
+                            <Link
+                              href={`/doc/${story.slug}/${chapter.slug}`}
+                              className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft"
+                            >
+                              <BookOpen
+                                className="h-3.5 w-3.5 text-sage"
+                                aria-hidden="true"
+                              />
+                              <span>Đọc</span>
+                            </Link>
+                            {chapter.hasAudio && (
+                              <button
+                                type="button"
+                                onClick={() => handlePlayChapter(chapter)}
+                                className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink hover:border-line-strong"
+                              >
+                                <Play
+                                  className="h-3.5 w-3.5 fill-current text-sage"
+                                  aria-hidden="true"
+                                />
+                                <span>Nghe</span>
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <Link
+                            href={`/dang-nhap?next=${encodeURIComponent(`/truyen/${story.slug}`)}`}
+                            className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
+                          >
+                            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Khóa</span>
+                          </Link>
+                        )}
+                      </li>
+                    );
+                  })}
+              </ul>
+              <PaginationControls
+                page={chapterPage}
+                hasMore={chapterOffset + 20 < story.chapters.length}
+                onChange={setChapterPage}
+              />
+            </section>
+          ) : (
+            <div
+              id="panel-comments"
+              role="tabpanel"
+              aria-labelledby="tab-comments"
+            >
+              <LiveStoryComments
+                key={`${story.slug}/${user?.id ?? "guest"}`}
+                slug={story.slug}
+                onCountChange={setCommentsCount}
+              />
+            </div>
+          )}
         </div>
 
         {/* Thông tin nguồn & bản quyền */}

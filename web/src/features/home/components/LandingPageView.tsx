@@ -1,6 +1,5 @@
 import type { Story } from "@/features/stories";
 import { AmbientMixerCard } from "./AmbientMixerCard";
-import { GhibliCornerDecor } from "./GhibliCornerDecor";
 import { HeroShowcase } from "./HeroShowcase";
 import {
   AmbientCloudIllustration,
@@ -37,7 +36,6 @@ export function LandingPageView({
 }) {
   return (
     <div className="relative space-y-8 pb-4">
-      <GhibliCornerDecor />
       <HeroShowcase featured={featured} />
 
       <LeafSprigDivider />

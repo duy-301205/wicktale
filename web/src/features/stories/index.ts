@@ -23,7 +23,9 @@ export { loadCatalog, loadRecentStories } from "./utils/storyApi";
 export {
   loadLibrary,
   loadReadingQueue,
+  loadTodayActivity,
   writeBookmark,
+  type TodayActivity,
 } from "./utils/readingApi";
 export { formatPlaybackTime } from "./utils/syncUtils";
 export {

@@ -155,6 +155,36 @@ class ListeningSession(Base):
     elapsed_ms: Mapped[int] = mapped_column(BigInteger)
 
 
+class ReadingSession(Base):
+    __tablename__ = "reading_sessions"
+    __table_args__ = (
+        CheckConstraint("elapsed_ms > 0", name="reading_elapsed_positive"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    session_id: Mapped[UUID] = mapped_column(primary_key=True)
+    elapsed_ms: Mapped[int] = mapped_column(BigInteger)
+
+
+class DailyActivity(Base):
+    __tablename__ = "daily_activity"
+    __table_args__ = (
+        CheckConstraint(
+            "reading_ms >= 0 AND listening_ms >= 0 AND reading_ms + listening_ms > 0",
+            name="daily_activity_positive",
+        ),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    activity_date: Mapped[date] = mapped_column(primary_key=True)
+    reading_ms: Mapped[int] = mapped_column(BigInteger)
+    listening_ms: Mapped[int] = mapped_column(BigInteger)
+
+
 class Bookmark(Base):
     __tablename__ = "bookmarks"
 

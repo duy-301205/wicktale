@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -23,6 +23,7 @@ def list_stories(
     format: str | None = None,
     origin: str | None = None,
     search: str = "",
+    has_audio: bool | None = None,
 ) -> list[Story]:
     query = published_stories()
     if mood is not None:
@@ -38,6 +39,11 @@ def list_stories(
         query = query.where(Story.format == format)
     if origin is not None:
         query = query.where(Story.origin == origin)
+    if has_audio is not None:
+        audio_exists = exists(
+            select(1).where(Chapter.story_id == Story.id, Chapter.audio_key.is_not(None))
+        )
+        query = query.where(audio_exists if has_audio else ~audio_exists)
     if search:
         query = query.where(
             or_(

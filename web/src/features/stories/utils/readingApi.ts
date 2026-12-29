@@ -115,9 +115,54 @@ export async function loadLibrary(
   };
 }
 
+export interface TodayActivity {
+  readonly date: string;
+  readonly readingSeconds: number;
+  readonly listeningSeconds: number;
+  readonly streakDays: number;
+  readonly dailyGoal: {
+    readonly targetSeconds: number;
+    readonly progressSeconds: number;
+    readonly completed: boolean;
+  };
+}
+
+function parseTodayActivity(value: unknown): TodayActivity {
+  const row = record(value);
+  const goal = record(row.daily_goal);
+  if (
+    typeof row.date !== "string" ||
+    typeof row.reading_seconds !== "number" ||
+    typeof row.listening_seconds !== "number" ||
+    typeof row.streak_days !== "number" ||
+    typeof goal.target_seconds !== "number" ||
+    typeof goal.progress_seconds !== "number" ||
+    typeof goal.completed !== "boolean"
+  ) {
+    throw new Error("Invalid today activity");
+  }
+  return {
+    date: row.date,
+    readingSeconds: row.reading_seconds,
+    listeningSeconds: row.listening_seconds,
+    streakDays: row.streak_days,
+    dailyGoal: {
+      targetSeconds: goal.target_seconds,
+      progressSeconds: goal.progress_seconds,
+      completed: goal.completed,
+    },
+  };
+}
+
+export async function loadTodayActivity(token: string, signal: AbortSignal) {
+  return parseTodayActivity(
+    await storyRequest("/v1/me/activity/today", signal, token),
+  );
+}
+
 export async function loadReadingQueue(token: string, signal: AbortSignal) {
   const page = record(
-    await storyRequest("/v1/me/library?status=reading&limit=1", signal, token),
+    await storyRequest("/v1/me/library?status=reading&limit=4", signal, token),
   );
   if (!Array.isArray(page.items)) throw new Error("Invalid library page");
   return page.items
