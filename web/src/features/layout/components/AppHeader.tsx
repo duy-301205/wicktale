@@ -16,7 +16,7 @@ export function AppHeader() {
   const { user, hasHydrated } = useAuthStore();
   const isAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));
 
-  if (pathname.startsWith("/admin")) {
+  if (pathname.startsWith("/admin") || pathname.startsWith("/doc")) {
     return null;
   }
 

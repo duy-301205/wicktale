@@ -14,6 +14,7 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const isAdminRoute = pathname.startsWith("/admin");
+  const isReaderRoute = pathname.startsWith("/doc");
 
   return (
     <>
@@ -22,7 +23,13 @@ export function AppShell({ children }: AppShellProps) {
       ) : (
         <div className="relative flex min-h-screen flex-col overflow-x-clip">
           <AppHeader />
-          <main className="relative z-10 mx-auto w-full max-w-[var(--container-max)] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+          <main
+            className={`relative z-10 mx-auto w-full flex-1 ${
+              isReaderRoute
+                ? "max-w-[82rem] px-3 py-3 sm:px-6 sm:py-4"
+                : "max-w-[var(--container-max)] px-4 py-5 sm:px-6 sm:py-6 lg:px-8"
+            }`}
+          >
             {children}
           </main>
           <AppFooter />

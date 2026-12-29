@@ -378,3 +378,35 @@ body {
 .animate-lantern-halo {
   animation: lantern-halo 2.2s ease-in-out infinite;
 }
+
+@keyframes book-flip-next {
+  0% {
+    opacity: 0.72;
+    transform: perspective(1600px) rotateY(14deg);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg);
+  }
+}
+
+@keyframes book-flip-prev {
+  0% {
+    opacity: 0.72;
+    transform: perspective(1600px) rotateY(-14deg);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg);
+  }
+}
+
+.animate-book-flip-next {
+  transform-origin: left center;
+  animation: book-flip-next 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-book-flip-prev {
+  transform-origin: right center;
+  animation: book-flip-prev 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
