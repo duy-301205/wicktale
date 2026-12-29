@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Path, Query, Response
 from pydantic import BaseModel
@@ -34,6 +34,10 @@ class ChapterRecord(ChapterContent):
     sync_key: str | None
 
 
+class StoryPage(Page[StoryRecord]):
+    counts: dict[str, int]
+
+
 class Publication(BaseModel):
     published: bool
 
@@ -49,12 +53,14 @@ def stories(
     session: Database,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> Page[StoryRecord]:
-    rows = editorial.list_stories(session, limit + 1, offset)
+    status: Literal["published", "draft", "hidden"] | None = None,
+    q: Annotated[str, Query(max_length=255)] = "",
+) -> StoryPage:
+    rows = editorial.list_stories(session, limit + 1, offset, status, q.strip())
     media_stories = editorial.stories_with_audio(
         session, [story.id for story in rows[:limit]]
     )
-    return Page(
+    return StoryPage(
         items=[
             StoryRecord.model_validate(story).model_copy(
                 update={"has_audio": story.id in media_stories}
@@ -64,6 +70,7 @@ def stories(
         limit=limit,
         offset=offset,
         has_more=len(rows) > limit,
+        counts=editorial.story_status_counts(session),
     )
 
 

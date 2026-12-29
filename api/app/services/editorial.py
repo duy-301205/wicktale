@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.admin_schemas import ChapterWrite, StoryWrite
@@ -12,12 +12,46 @@ class EmptyStory(Exception):
     pass
 
 
-def list_stories(session: Session, limit: int, offset: int) -> list[Story]:
-    return list(
-        session.scalars(
-            select(Story).order_by(Story.id.desc()).offset(offset).limit(limit)
+def list_stories(
+    session: Session,
+    limit: int,
+    offset: int,
+    status: str | None = None,
+    search: str = "",
+) -> list[Story]:
+    query = select(Story)
+    if search:
+        query = query.where(
+            or_(
+                Story.title.icontains(search, autoescape=True),
+                Story.author.icontains(search, autoescape=True),
+            )
         )
+    if status == "published":
+        query = query.where(Story.published_at.is_not(None), Story.hidden_at.is_(None))
+    elif status == "hidden":
+        query = query.where(Story.hidden_at.is_not(None))
+    elif status == "draft":
+        query = query.where(Story.published_at.is_(None), Story.hidden_at.is_(None))
+    return list(
+        session.scalars(query.order_by(Story.id.desc()).offset(offset).limit(limit))
     )
+
+
+def story_status_counts(session: Session) -> dict[str, int]:
+    all_count, published, draft, hidden = session.execute(
+        select(
+            func.count(),
+            func.count().filter(
+                Story.published_at.is_not(None), Story.hidden_at.is_(None)
+            ),
+            func.count().filter(
+                Story.published_at.is_(None), Story.hidden_at.is_(None)
+            ),
+            func.count().filter(Story.hidden_at.is_not(None)),
+        ).select_from(Story)
+    ).one()
+    return {"all": all_count, "published": published, "draft": draft, "hidden": hidden}
 
 
 def stories_with_audio(session: Session, story_ids: list[int]) -> set[int]:

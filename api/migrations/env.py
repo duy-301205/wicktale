@@ -1,4 +1,5 @@
 import logging
+import os
 
 from alembic import context
 
@@ -11,7 +12,13 @@ if context.is_offline_mode():
     with context.begin_transaction():
         context.run_migrations()
 else:
-    with get_engine().connect() as connection:
+    engine = get_engine()
+    if os.getenv("SUPABASE_DATABASE_URL"):
+        with engine.begin() as connection:
+            connection.exec_driver_sql("CREATE SCHEMA IF NOT EXISTS wicktale")
+        # The dialect may have cached the default schema before it existed.
+        engine.dialect.default_schema_name = "wicktale"
+    with engine.connect() as connection:
         context.configure(connection=connection, target_metadata=Base.metadata)
         with context.begin_transaction():
             context.run_migrations()

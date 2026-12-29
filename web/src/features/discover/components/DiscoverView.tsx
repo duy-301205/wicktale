@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   formatLabels,
   genreLabels,
   loadCatalog,
-  matchesGenre,
   optionKey,
   originLabels,
   StoryCover,
 } from "@/features/stories";
 import Link from "next/link";
+import { PaginationControls, usePagedList } from "@/features/layout";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BookOpen, Eye, MessageSquare, Search } from "lucide-react";
 import { getCatalogStories } from "../data/catalogStories";
@@ -28,49 +28,30 @@ export function DiscoverView() {
   const [selectedFormat, setSelectedFormat] = useState("");
   const [selectedOrigin, setSelectedOrigin] = useState("");
   const [query, setQuery] = useState("");
-  const [catalog, setCatalog] = useState<ReturnType<typeof getCatalogStories>>(
-    [],
+  const load = useCallback(
+    async (page: number, signal: AbortSignal) => {
+      const params = new URLSearchParams({
+        limit: "20",
+        offset: String(page * 20),
+      });
+      if (selectedGenre) params.set("genre_id", selectedGenre);
+      if (selectedFormat) params.set("format", selectedFormat);
+      if (selectedOrigin) params.set("origin", selectedOrigin);
+      if (query.trim()) params.set("q", query.trim());
+      const result = await loadCatalog(params, signal);
+      return { ...result, items: getCatalogStories(result.items) };
+    },
+    [query, selectedGenre, selectedFormat, selectedOrigin],
   );
-  const [catalogStatus, setCatalogStatus] = useState<
-    "loading" | "ready" | "failed"
-  >("loading");
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void loadCatalog(controller.signal).then(
-      (stories) => {
-        if (!controller.signal.aborted) {
-          setCatalog(getCatalogStories(stories));
-          setCatalogStatus("ready");
-        }
-      },
-      () => {
-        if (!controller.signal.aborted) setCatalogStatus("failed");
-      },
-    );
-    return () => controller.abort();
-  }, []);
-
-  const filteredStories = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-
-    return catalog.filter((story) => {
-      const matchQuery =
-        !normalizedQuery ||
-        story.title.toLowerCase().includes(normalizedQuery) ||
-        story.author.toLowerCase().includes(normalizedQuery) ||
-        story.summary.toLowerCase().includes(normalizedQuery);
-
-      return (
-        matchQuery &&
-        matchesGenre(story.genreId, selectedGenre) &&
-        (!selectedFormat || story.format === selectedFormat) &&
-        (!selectedOrigin || story.origin === selectedOrigin)
-      );
-    });
-  }, [catalog, query, selectedGenre, selectedFormat, selectedOrigin]);
+  const { page, setPage, data, loading, failed, refresh } = usePagedList(
+    load,
+    true,
+    200,
+  );
+  const filteredStories = data?.items ?? [];
 
   const handleResetFilters = () => {
+    setPage(0);
     setSelectedGenre("");
     setSelectedFormat("");
     setSelectedOrigin("");
@@ -90,7 +71,10 @@ export function DiscoverView() {
           aria-label="Thể loại"
           className={filterClass}
           value={selectedGenre}
-          onChange={(event) => setSelectedGenre(event.target.value)}
+          onChange={(event) => {
+            setPage(0);
+            setSelectedGenre(event.target.value);
+          }}
         >
           <option value="">Tất cả thể loại</option>
           {Object.entries(genreLabels).map(([key, label]) => (
@@ -103,7 +87,10 @@ export function DiscoverView() {
           aria-label="Hình thức"
           className={filterClass}
           value={selectedFormat}
-          onChange={(event) => setSelectedFormat(event.target.value)}
+          onChange={(event) => {
+            setPage(0);
+            setSelectedFormat(event.target.value);
+          }}
         >
           <option value="">Tất cả hình thức</option>
           {Object.entries(formatLabels).map(([key, label]) => (
@@ -116,7 +103,10 @@ export function DiscoverView() {
           aria-label="Nguồn gốc"
           className={filterClass}
           value={selectedOrigin}
-          onChange={(event) => setSelectedOrigin(event.target.value)}
+          onChange={(event) => {
+            setPage(0);
+            setSelectedOrigin(event.target.value);
+          }}
         >
           <option value="">Tất cả nguồn gốc</option>
           {Object.entries(originLabels).map(([key, label]) => (
@@ -133,8 +123,12 @@ export function DiscoverView() {
           />
           <input
             type="search"
+            maxLength={255}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setPage(0);
+              setQuery(event.target.value);
+            }}
             aria-label="Lọc nhanh truyện theo tên"
             placeholder="Tìm theo tên truyện, tác giả..."
             className="h-11 w-full rounded-pill border border-line bg-page pr-4 pl-10 text-sm text-ink placeholder:text-ink-muted focus:border-line-strong focus:outline-none"
@@ -161,14 +155,23 @@ export function DiscoverView() {
       </div>
 
       {/* Danh sách thẻ truyện (bấm vào để mở trang Chi tiết) */}
-      {catalogStatus === "loading" ? (
+      {loading ? (
         <p role="status" className="text-sm text-ink-secondary">
           Đang tải kho truyện…
         </p>
-      ) : catalogStatus === "failed" ? (
-        <p role="alert" className="text-sm text-error">
-          Chưa thể tải kho truyện. Vui lòng tải lại trang.
-        </p>
+      ) : failed ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="alert" className="text-sm text-error">
+            Chưa thể tải kho truyện.
+          </p>
+          <button
+            type="button"
+            onClick={refresh}
+            className="min-h-[var(--touch-min)] px-2 text-sm font-semibold text-sage"
+          >
+            Thử lại
+          </button>
+        </div>
       ) : filteredStories.length === 0 ? (
         <div className="rounded-lg border border-line bg-surface p-8 text-center shadow-[var(--shadow-soft)]">
           <p className="text-base font-semibold text-ink">
@@ -245,6 +248,13 @@ export function DiscoverView() {
             </Link>
           ))}
         </div>
+      )}
+      {data && (
+        <PaginationControls
+          page={page}
+          hasMore={data.hasMore}
+          onChange={setPage}
+        />
       )}
     </div>
   );

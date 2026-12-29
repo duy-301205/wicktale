@@ -3,7 +3,6 @@ export {
   formatLabels,
   genreLabels,
   legacyGenreLabels,
-  matchesGenre,
   optionKey,
   originLabels,
   parseClassification,

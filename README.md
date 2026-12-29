@@ -122,6 +122,19 @@ hợp lệ. Quyền quản trị lấy từ `users.role` trong PostgreSQL. Sau k
 bằng `UPDATE users SET role = 'admin' WHERE id = '<UUID>';`. Có thể kiểm tra
 quyền qua `GET /v1/admin/me`.
 
+### PostgreSQL trên Supabase
+
+Đặt `SUPABASE_DATABASE_URL` trong `.env` ở thư mục gốc bằng chuỗi kết nối
+**Session pooler** (cổng `5432`) từ mục **Connect** của project Supabase.
+Mã hóa URL các ký tự đặc biệt trong mật khẩu nếu có.
+
+    docker compose -f compose.yaml -f compose.supabase.yaml up -d --build --wait
+
+Alembic tạo bảng trong schema `wicktale` và FastAPI kết nối qua TLS. Lệnh này
+khởi động `migrate` và `api`. Nếu đã có dữ liệu local, sao chép dữ liệu sang
+schema `wicktale` trước khi chuyển lưu lượng sang database mới. Sau khi kiểm tra,
+có thể dừng PostgreSQL local bằng `docker compose stop db`.
+
 Thành viên có thể gọi `GET /v1/stories/{slug}/chapters/{chapter_slug}` để lấy
 nội dung và mốc thời gian từng đoạn của chương đã xuất bản.
 

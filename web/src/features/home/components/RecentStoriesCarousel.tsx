@@ -40,7 +40,7 @@ export function RecentStoriesCarousel({
   return (
     <section
       aria-label="Truyện mới xuất bản"
-      className="mx-auto max-w-4xl space-y-4 xl:max-w-full"
+      className="mx-auto max-w-4xl space-y-2.5 xl:max-w-full"
       onMouseEnter={() => setPointing(true)}
       onMouseLeave={() => setPointing(false)}
       onFocus={() => setFocused(true)}
@@ -49,19 +49,50 @@ export function RecentStoriesCarousel({
           setFocused(false);
       }}
     >
-      <div className="relative h-56 overflow-hidden sm:h-68">
+      <div className="relative h-52 overflow-hidden sm:h-60">
+        {/* Nền đồi núi màu nước mờ dịu phía sau kệ sách, hòa mượt vào nền trang */}
+        <svg
+          viewBox="0 0 1200 260"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-60"
+          style={{
+            maskImage:
+              "radial-gradient(ellipse 80% 75% at 50% 55%, black 35%, transparent 100%)",
+            WebkitMaskImage:
+              "radial-gradient(ellipse 80% 75% at 50% 55%, black 35%, transparent 100%)",
+          }}
+        >
+          <path
+            d="M0 140 Q180 88 360 126 T740 112 T1040 122 L1200 108 L1200 220 L0 220 Z"
+            fill="#c3d4b8"
+            fillOpacity="0.6"
+          />
+          <path
+            d="M0 175 Q240 138 520 168 T980 155 L1200 168 L1200 238 L0 238 Z"
+            fill="#b6cca0"
+            fillOpacity="0.68"
+          />
+        </svg>
+
         {stories.map((item, position) => {
           const forward = (position - active + count) % count;
           const offset = forward > count / 2 ? forward - count : forward;
+          const visible = Math.abs(offset) <= 2;
           return (
             <div
               key={item.id}
-              className="absolute top-1/2 left-1/2 aspect-[2/3] w-36 overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--shadow-soft)] motion-safe:transition-[transform,opacity] motion-safe:duration-500 sm:w-44"
+              className="absolute top-1/2 left-1/2 aspect-[2/3] w-32 overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--shadow-float)] motion-safe:transition-[transform,opacity] motion-safe:duration-500 sm:w-38"
               style={{
-                transform: `translate(${offset * 92 - 50}%, -50%) scale(${1 - Math.abs(offset) * 0.14})`,
-                opacity:
-                  offset === 0 ? 1 : Math.abs(offset) === 1 ? 0.55 : 0.25,
-                zIndex: 3 - Math.abs(offset),
+                transform: `translate(${offset * 84 - 50}%, -50%) scale(${1 - Math.abs(offset) * 0.12})`,
+                opacity: !visible
+                  ? 0
+                  : offset === 0
+                    ? 1
+                    : Math.abs(offset) === 1
+                      ? 0.92
+                      : 0.82,
+                zIndex: 4 - Math.abs(offset),
               }}
             >
               <StoryCover

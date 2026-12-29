@@ -42,6 +42,10 @@ class BookmarkStatus(BaseModel):
     saved: bool
 
 
+class LibraryPage(Page[LibraryItem]):
+    counts: dict[str, int] | None = None
+
+
 @router.get("/library")
 def list_library(
     user: Member,
@@ -49,9 +53,10 @@ def list_library(
     status: Status | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> Page[LibraryItem]:
+    include_counts: bool = False,
+) -> LibraryPage:
     rows = library.list_library(session, user.id, limit + 1, offset, status)
-    return Page(
+    return LibraryPage(
         items=[
             LibraryItem(
                 story=StorySummary.model_validate(story),
@@ -64,6 +69,7 @@ def list_library(
         limit=limit,
         offset=offset,
         has_more=len(rows) > limit,
+        counts=library.library_counts(session, user.id) if include_counts else None,
     )
 
 

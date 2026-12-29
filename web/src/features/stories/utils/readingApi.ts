@@ -1,10 +1,4 @@
-import {
-  list,
-  parseChapter,
-  parseStory,
-  record,
-  storyRequest,
-} from "./storyApi";
+import { parseChapter, parseStory, record, storyRequest } from "./storyApi";
 
 export interface ReadingProgress {
   readonly chapterNumber: number;
@@ -95,8 +89,30 @@ function parseLibraryEntry(value: unknown) {
   };
 }
 
-export async function loadLibrary(token: string, signal: AbortSignal) {
-  return (await list("/v1/me/library", signal, token)).map(parseLibraryEntry);
+export async function loadLibrary(
+  token: string,
+  query: URLSearchParams,
+  signal: AbortSignal,
+) {
+  const page = record(
+    await storyRequest(`/v1/me/library?${query}`, signal, token),
+  );
+  if (!Array.isArray(page.items) || typeof page.has_more !== "boolean")
+    throw new Error("Invalid library page");
+  const counts = record(page.counts);
+  const { all, saved, reading, completed } = counts;
+  if (
+    typeof all !== "number" ||
+    typeof saved !== "number" ||
+    typeof reading !== "number" ||
+    typeof completed !== "number"
+  )
+    throw new Error("Invalid library counts");
+  return {
+    items: page.items.map(parseLibraryEntry),
+    hasMore: page.has_more,
+    counts: { all, saved, reading, completed },
+  };
 }
 
 export async function loadReadingQueue(token: string, signal: AbortSignal) {

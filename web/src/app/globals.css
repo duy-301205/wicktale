@@ -63,23 +63,23 @@
 }
 
 [data-site-theme="sage"] {
-  --bg-page: #f3f6ec;
-  --bg-surface: #f9fbf4;
-  --bg-surface-elevated: rgba(249, 251, 244, 0.94);
-  --bg-subtle: #dce9c8;
-  --bg-glass: rgba(249, 251, 244, 0.86);
-  --text-primary: #2d3528;
-  --text-secondary: #636e5a;
-  --text-muted: #69745f;
-  --text-on-accent: #2d3528;
-  --accent-primary: #e3af62;
-  --accent-primary-hover: #cf994a;
-  --accent-primary-soft: #e9b96e;
+  --bg-page: #f3f4e8;
+  --bg-surface: #fafaf2;
+  --bg-surface-elevated: rgba(250, 250, 242, 0.94);
+  --bg-subtle: #e2ead4;
+  --bg-glass: rgba(250, 250, 242, 0.88);
+  --text-primary: #2b3623;
+  --text-secondary: #59664e;
+  --text-muted: #67735c;
+  --text-on-accent: #2b3623;
+  --accent-primary: #ecc066;
+  --accent-primary-hover: #dea947;
+  --accent-primary-soft: #f5d896;
   --accent-secondary: #556f41;
-  --accent-secondary-soft: #cfe2b4;
-  --accent-track: #8fa876;
-  --border-subtle: #b7c9a2;
-  --border-strong: #8fa876;
+  --accent-secondary-soft: #dce7c9;
+  --accent-track: #7f9c67;
+  --border-subtle: #cdd7be;
+  --border-strong: #9eb089;
 }
 
 [data-site-theme="night"] {
@@ -262,28 +262,28 @@ body {
 [data-site-theme="sage"] .ghibli-ambient-bg {
   background-image:
     radial-gradient(
-      ellipse 48% 36% at 0% 0%,
-      rgba(167, 190, 141, 0.48),
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 52% 38% at 100% 0%,
-      rgba(167, 190, 141, 0.5),
+      ellipse 46% 34% at 0% 0%,
+      rgba(174, 198, 146, 0.44),
       transparent 72%
     ),
     radial-gradient(
-      ellipse 70% 42% at 50% 6%,
-      rgba(249, 251, 244, 0.85),
+      ellipse 48% 36% at 100% 0%,
+      rgba(174, 198, 146, 0.46),
       transparent 72%
     ),
     radial-gradient(
-      ellipse 40% 55% at 0% 70%,
-      rgba(207, 226, 180, 0.45),
+      ellipse 72% 44% at 50% 6%,
+      rgba(250, 250, 242, 0.88),
+      transparent 74%
+    ),
+    radial-gradient(
+      ellipse 42% 52% at 0% 74%,
+      rgba(218, 229, 196, 0.42),
       transparent 75%
     ),
     radial-gradient(
-      ellipse 42% 55% at 100% 72%,
-      rgba(207, 226, 180, 0.42),
+      ellipse 42% 52% at 100% 74%,
+      rgba(218, 229, 196, 0.4),
       transparent 75%
     );
 }

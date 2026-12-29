@@ -22,20 +22,20 @@ export function AppHeader() {
 
   if (isAuthRoute) {
     return (
-      <header className="sticky top-0 z-40 border-b border-line bg-glass backdrop-blur-md">
-        <div className="mx-auto flex h-[var(--header-height)] w-full max-w-[var(--container-max)] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-40 px-4 pt-3 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-[var(--header-height)] w-full max-w-[var(--container-max)] items-center justify-between gap-3 rounded-pill border border-line bg-glass px-3.5 shadow-[var(--shadow-soft)] backdrop-blur-md sm:px-5">
           <Link
             href="/"
             className="flex min-h-[var(--touch-min)] shrink-0 items-center gap-2.5 rounded-pill px-1.5 transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
           >
             <span
               aria-hidden="true"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-lantern-soft/80 text-ink shadow-xs"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-lantern-soft/80 text-ink shadow-xs"
             >
-              <Lamp className="h-5 w-5" />
+              <Lamp className="h-4.5 w-4.5" />
             </span>
             <span className="flex flex-col leading-tight">
-              <span className="text-lg font-bold tracking-tight text-ink">
+              <span className="font-serif text-lg font-bold tracking-tight text-ink">
                 {SITE_COPY.brandName}
               </span>
               <span className="text-[11px] font-medium text-ink-secondary">
@@ -48,7 +48,7 @@ export function AppHeader() {
             <SiteThemeSwitcher />
             <Link
               href="/"
-              className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+              className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern sm:min-h-[38px]"
             >
               <ArrowLeft className="h-4 w-4 text-sage" aria-hidden="true" />
               <span>Về trang chủ</span>
@@ -60,8 +60,8 @@ export function AppHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-glass backdrop-blur-md">
-      <div className="mx-auto flex h-[var(--header-height)] w-full max-w-[var(--container-max)] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 px-4 pt-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[var(--header-height)] w-full max-w-[var(--container-max)] items-center justify-between gap-3 rounded-pill border border-line bg-glass px-3.5 shadow-[var(--shadow-soft)] backdrop-blur-md sm:px-5">
         {/* Thương hiệu */}
         <Link
           href="/"
@@ -69,12 +69,12 @@ export function AppHeader() {
         >
           <span
             aria-hidden="true"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-lantern-soft/80 text-ink shadow-xs"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-lantern-soft/80 text-ink shadow-xs"
           >
-            <Lamp className="h-5 w-5" />
+            <Lamp className="h-4.5 w-4.5" />
           </span>
           <span className="flex flex-col leading-tight">
-            <span className="text-lg font-bold tracking-tight text-ink">
+            <span className="font-serif text-lg font-bold tracking-tight text-ink">
               {SITE_COPY.brandName}
             </span>
             <span className="text-[11px] font-medium text-ink-secondary">
@@ -99,10 +99,10 @@ export function AppHeader() {
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex min-h-[var(--touch-min)] items-center rounded-pill px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
+                className={`relative flex min-h-[38px] items-center rounded-pill px-3.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
                   isActive
-                    ? "bg-sage-soft font-semibold text-ink"
-                    : "text-ink-secondary hover:bg-subtle hover:text-ink"
+                    ? "font-semibold text-ink after:absolute after:right-3.5 after:bottom-1 after:left-3.5 after:h-0.5 after:rounded-pill after:bg-ink"
+                    : "font-medium text-ink-secondary hover:bg-subtle/70 hover:text-ink"
                 }`}
               >
                 {item.label}
@@ -113,6 +113,10 @@ export function AppHeader() {
 
         {/* Tiện ích & Tài khoản */}
         <div className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="hidden h-5 w-px bg-line md:block"
+          />
           <SiteThemeSwitcher />
 
           {hasHydrated && user ? (
@@ -121,14 +125,14 @@ export function AppHeader() {
             <>
               <Link
                 href="/dang-nhap"
-                className="hidden min-h-[var(--touch-min)] items-center rounded-pill border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern sm:inline-flex"
+                className="hidden min-h-[38px] items-center rounded-pill border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern sm:inline-flex"
               >
                 {SITE_COPY.loginLabel}
               </Link>
 
               <Link
                 href="/dang-ky"
-                className="hidden min-h-[var(--touch-min)] items-center rounded-pill bg-lantern px-4 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern sm:inline-flex"
+                className="hidden min-h-[38px] items-center rounded-pill border border-line-strong/30 bg-lantern px-4 text-sm font-bold text-on-accent shadow-xs transition-colors hover:bg-lantern-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern sm:inline-flex"
               >
                 {SITE_COPY.registerLabel}
               </Link>
@@ -158,7 +162,7 @@ export function AppHeader() {
 
       {/* Menu xổ xuống trên Mobile */}
       {mobileMenuOpen && (
-        <div className="border-t border-line bg-surface px-4 py-3 md:hidden">
+        <div className="mx-auto mt-2 max-w-[var(--container-max)] rounded-lg border border-line bg-surface px-4 py-3 shadow-[var(--shadow-float)] md:hidden">
           <nav aria-label="Điều hướng di động" className="flex flex-col gap-1">
             {MAIN_NAV_ITEMS.map((item) => {
               const isActive =

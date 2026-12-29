@@ -82,9 +82,20 @@ def test_reading_queue_uses_latest_progress(session: Session) -> None:
     )
     session.commit()
     app.dependency_overrides[authenticated_user] = lambda: reader
-    response = TestClient(app).get("/v1/me/library?status=reading&limit=1")
+    client = TestClient(app)
+    response = client.get("/v1/me/library?status=reading&limit=1&include_counts=true")
     assert response.status_code == 200
     assert [row["story"]["id"] for row in response.json()["items"]] == [recent.id]
+    assert response.json()["has_more"] is True
+    assert response.json()["counts"] == {
+        "all": 3,
+        "reading": 2,
+        "saved": 1,
+        "completed": 1,
+    }
+    second = client.get("/v1/me/library?status=reading&limit=1&offset=1").json()
+    assert [row["story"]["id"] for row in second["items"]] == [older.id]
+    assert second["has_more"] is False
 
 
 def test_admin_tools(session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -197,6 +208,13 @@ def test_reading_workflow(session: Session, monkeypatch: pytest.MonkeyPatch) -> 
             },
         )
         assert created.status_code == 201
+        draft_page = client.get(
+            "/v1/admin/stories",
+            params={"status": "draft", "q": "Đèn dưới hiên", "limit": 1},
+        )
+        assert draft_page.status_code == 200
+        assert draft_page.json()["items"][0]["id"] == created.json()["id"]
+        assert draft_page.json()["counts"]["draft"] >= 1
         story_admin = f"/v1/admin/stories/{created.json()['id']}"
         assert client.get(story_path).status_code == 404
         viewer = {"visitor_id": str(uuid4())}
@@ -271,6 +289,17 @@ def test_reading_workflow(session: Session, monkeypatch: pytest.MonkeyPatch) -> 
             },
         )
         assert edition.status_code == 200
+        assert not client.get(
+            "/v1/admin/stories",
+            params={"status": "draft", "q": original_story["title"]},
+        ).json()["items"]
+        assert any(
+            row["slug"] == slug
+            for row in client.get(
+                "/v1/stories", params={"q": original_story["title"]}
+            ).json()["items"]
+        )
+        assert not client.get("/v1/stories", params={"q": "%"}).json()["items"]
         assert edition.json()["format"] == "short_story"
         assert edition.json()["country"] == "Việt Nam"
         assert edition.json()["publication_year"] == 1938

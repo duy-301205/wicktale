@@ -140,27 +140,25 @@ export function parseStoryRecord(value: unknown): AdminStoryRecord {
 }
 
 export async function listAdminStories(
+  query: URLSearchParams,
   signal: AbortSignal,
-): Promise<AdminStoryRecord[]> {
-  const stories: AdminStoryRecord[] = [];
-  for (;;) {
-    const page = object(
-      await adminRequest(
-        `${STORIES_PATH}?limit=100&offset=${stories.length}`,
-        "GET",
-        undefined,
-        signal,
-      ),
-    );
-    if (
-      !Array.isArray(page.items) ||
-      typeof page.has_more !== "boolean" ||
-      (page.has_more && !page.items.length)
-    )
-      throw new Error("Danh sách truyện không hợp lệ.");
-    stories.push(...page.items.map(parseStoryRecord));
-    if (!page.has_more) return stories;
-  }
+) {
+  const page = object(
+    await adminRequest(`${STORIES_PATH}?${query}`, "GET", undefined, signal),
+  );
+  if (!Array.isArray(page.items) || typeof page.has_more !== "boolean")
+    throw new Error("Danh sách truyện không hợp lệ.");
+  const counts = object(page.counts);
+  return {
+    items: page.items.map(parseStoryRecord),
+    hasMore: page.has_more,
+    counts: {
+      all: numeric(counts.all),
+      published: numeric(counts.published),
+      draft: numeric(counts.draft),
+      hidden: numeric(counts.hidden),
+    },
+  };
 }
 
 export async function changePublication(id: string, published: boolean) {
@@ -174,11 +172,22 @@ export async function changePublication(id: string, published: boolean) {
 export async function loadStoryDraft(
   story: AdminStoryRecord,
 ): Promise<StoryDraft> {
-  const page = object(
-    await adminRequest(`${STORIES_PATH}/${story.id}/chapters?limit=100`),
-  );
-  if (!Array.isArray(page.items))
-    throw new Error("Danh sách chương không hợp lệ.");
+  const items: unknown[] = [];
+  for (;;) {
+    const page = object(
+      await adminRequest(
+        `${STORIES_PATH}/${story.id}/chapters?limit=100&offset=${items.length}`,
+      ),
+    );
+    if (
+      !Array.isArray(page.items) ||
+      typeof page.has_more !== "boolean" ||
+      (page.has_more && !page.items.length)
+    )
+      throw new Error("Danh sách chương không hợp lệ.");
+    items.push(...page.items);
+    if (!page.has_more) break;
+  }
   const draft: StoryDraft = {
     ...createEmptyDraft(),
     editingId: story.id,
@@ -197,8 +206,8 @@ export async function loadStoryDraft(
     coverKey: story.coverKey,
     coverNote: story.coverNote ?? "",
   };
-  if (!page.items.length) return draft;
-  const chapters: ChapterDraft[] = page.items.map((item) => {
+  if (!items.length) return draft;
+  const chapters: ChapterDraft[] = items.map((item) => {
     const chapter = object(item);
     const segments = parseSegments(chapter.segments);
     return {

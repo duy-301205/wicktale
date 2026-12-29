@@ -1,4 +1,6 @@
 export { AppShell } from "./components/AppShell";
+export { PaginationControls } from "./components/PaginationControls";
+export { usePagedList } from "./hooks/usePagedList";
 export { SiteThemeSwitcher } from "./components/SiteThemeSwitcher";
 export {
   WicktaleLoader,

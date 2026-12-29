@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import Select, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, load_only
 
@@ -44,22 +44,10 @@ def save_progress(
     return progress
 
 
-def list_library(
-    session: Session, user_id: UUID, limit: int, offset: int, status: str | None
-) -> list[tuple[Story, Progress | None, bool, Chapter | None]]:
-    query = (
+def library_query(user_id: UUID) -> Select[Story, Progress, bool, Chapter]:
+    return (
         select(Story, Progress, Bookmark.user_id.is_not(None), Chapter)
-        .options(
-            load_only(
-                Chapter.slug,
-                Chapter.number,
-                Chapter.title,
-                Chapter.duration_seconds,
-                Chapter.voice,
-                Chapter.is_synthetic_voice,
-                Chapter.audio_key,
-            )
-        )
+        .select_from(Story)
         .outerjoin(
             Progress, (Progress.story_id == Story.id) & (Progress.user_id == user_id)
         )
@@ -74,6 +62,34 @@ def list_library(
         .where(
             Story.published_at <= func.now(),
             Progress.user_id.is_not(None) | Bookmark.user_id.is_not(None),
+        )
+    )
+
+
+def library_counts(session: Session, user_id: UUID) -> dict[str, int]:
+    total, saved, reading, completed = session.execute(
+        library_query(user_id).with_only_columns(
+            func.count(),
+            func.count().filter(Bookmark.user_id.is_not(None)),
+            func.count().filter(Progress.completed.is_(False)),
+            func.count().filter(Progress.completed.is_(True)),
+        )
+    ).one()
+    return {"all": total, "saved": saved, "reading": reading, "completed": completed}
+
+
+def list_library(
+    session: Session, user_id: UUID, limit: int, offset: int, status: str | None
+) -> list[tuple[Story, Progress | None, bool, Chapter | None]]:
+    query = library_query(user_id).options(
+        load_only(
+            Chapter.slug,
+            Chapter.number,
+            Chapter.title,
+            Chapter.duration_seconds,
+            Chapter.voice,
+            Chapter.is_synthetic_voice,
+            Chapter.audio_key,
         )
     )
     if status == "saved":

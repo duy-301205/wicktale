@@ -1,51 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { loadLibrary, StoryCover, writeBookmark } from "@/features/stories";
 import Link from "next/link";
 import { Compass, Lock, Play, Trash2 } from "lucide-react";
 import { getAccessToken, useAuthStore } from "@/features/auth";
-import { WicktaleLoader } from "@/features/layout";
+import {
+  PaginationControls,
+  usePagedList,
+  WicktaleLoader,
+} from "@/features/layout";
 import { LIBRARY_TABS, type LibraryTab } from "../data/libraryTabs";
-
-type LibraryEntry = Awaited<ReturnType<typeof loadLibrary>>[number];
-
-function matchesTab(item: LibraryEntry, tab: LibraryTab): boolean {
-  if (tab === "all") return true;
-  if (tab === "saved") return item.saved;
-  return (
-    item.progress !== null && item.progress.completed === (tab === "completed")
-  );
-}
 
 export function LibraryView() {
   const { user, hasHydrated } = useAuthStore();
   const userId = user?.id;
   const [activeTab, setActiveTab] = useState<LibraryTab>("all");
-  const [library, setLibrary] = useState<{
-    userId: string;
-    items: LibraryEntry[];
-  }>();
-  const [failedFor, setFailedFor] = useState<string>();
   const [removing, setRemoving] = useState<string>();
   const [removeFailed, setRemoveFailed] = useState(false);
-
-  useEffect(() => {
-    if (!userId) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    void getAccessToken()
-      .then((token) => loadLibrary(token, signal))
-      .then(
-        (items) => {
-          if (!signal.aborted) setLibrary({ userId, items });
-        },
-        () => {
-          if (!signal.aborted) setFailedFor(userId);
-        },
-      );
-    return () => controller.abort();
-  }, [userId]);
+  const load = useCallback(
+    async (page: number, signal: AbortSignal) => {
+      if (!userId) throw new Error("Bạn cần đăng nhập.");
+      const query = new URLSearchParams({
+        limit: "12",
+        offset: String(page * 12),
+        include_counts: "true",
+      });
+      if (activeTab !== "all") query.set("status", activeTab);
+      return loadLibrary(await getAccessToken(), query, signal);
+    },
+    [userId, activeTab],
+  );
+  const { page, setPage, data, loading, failed, refresh } = usePagedList(
+    load,
+    Boolean(userId),
+  );
+  const visibleStories = data?.items ?? [];
 
   if (!hasHydrated) {
     return <WicktaleLoader label="Đang mở tủ sách của bạn..." />;
@@ -82,38 +72,12 @@ export function LibraryView() {
     );
   }
 
-  if (failedFor === user.id && library?.userId !== user.id) {
-    return (
-      <p role="alert" className="text-error">
-        Ch?a th? t?i t? s?ch. Vui l?ng t?i l?i trang.
-      </p>
-    );
-  }
-  if (library?.userId !== user.id) {
-    return <WicktaleLoader label="?ang t?i t? s?ch?" />;
-  }
-  const entries = library.items;
-  const visibleStories = entries.filter((item) => matchesTab(item, activeTab));
-
   const handleRemoveStory = async (slug: string) => {
     setRemoving(slug);
     setRemoveFailed(false);
     try {
       await writeBookmark(slug, false, await getAccessToken());
-      setLibrary((previous) =>
-        previous?.userId === user.id
-          ? {
-              ...previous,
-              items: previous.items.flatMap((item) =>
-                item.story.slug !== slug
-                  ? [item]
-                  : item.progress
-                    ? [{ ...item, saved: false }]
-                    : [],
-              ),
-            }
-          : previous,
-      );
+      refresh();
     } catch {
       setRemoveFailed(true);
     } finally {
@@ -127,7 +91,7 @@ export function LibraryView() {
 
       {removeFailed && (
         <p role="alert" className="text-sm text-error">
-          Ch?a th? b? l?u truy?n.
+          Chưa thể bỏ lưu truyện.
         </p>
       )}
 
@@ -139,9 +103,7 @@ export function LibraryView() {
       >
         {LIBRARY_TABS.map((tab) => {
           const active = activeTab === tab.id;
-          const count = entries.filter((item) =>
-            matchesTab(item, tab.id),
-          ).length;
+          const count = data?.counts[tab.id];
 
           return (
             <button
@@ -149,7 +111,10 @@ export function LibraryView() {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => {
+                setPage(0);
+                setActiveTab(tab.id);
+              }}
               className={`inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
                 active
                   ? "border-sage bg-sage-soft text-ink"
@@ -157,16 +122,33 @@ export function LibraryView() {
               }`}
             >
               <span>{tab.label}</span>
-              <span className="rounded-pill bg-page px-2 py-0.5 font-mono text-[11px] text-ink">
-                {count}
-              </span>
+              {count !== undefined && (
+                <span className="rounded-pill bg-page px-2 py-0.5 font-mono text-[11px] text-ink">
+                  {count}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
       {/* Danh sách truyện trong Tủ sách */}
-      {visibleStories.length === 0 ? (
+      {loading ? (
+        <WicktaleLoader label="Đang tải tủ sách…" />
+      ) : failed ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="alert" className="text-sm text-error">
+            Chưa thể tải tủ sách.
+          </p>
+          <button
+            type="button"
+            onClick={refresh}
+            className="min-h-[var(--touch-min)] px-2 text-sm font-semibold text-sage"
+          >
+            Thử lại
+          </button>
+        </div>
+      ) : visibleStories.length === 0 ? (
         <section className="rounded-lg border border-line bg-surface p-8 text-center shadow-[var(--shadow-soft)]">
           <p className="text-base font-semibold text-ink">
             Chưa có truyện nào trong mục này.
@@ -300,6 +282,14 @@ export function LibraryView() {
             );
           })}
         </div>
+      )}
+      {data && (
+        <PaginationControls
+          page={page}
+          hasMore={data.hasMore}
+          onChange={setPage}
+          disabled={Boolean(removing)}
+        />
       )}
     </div>
   );

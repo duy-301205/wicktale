@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -22,16 +22,30 @@ def list_stories(
     genre_id: str | None,
     format: str | None = None,
     origin: str | None = None,
+    search: str = "",
 ) -> list[Story]:
     query = published_stories()
     if mood is not None:
         query = query.where(Story.mood == mood)
     if genre_id is not None:
-        query = query.where(Story.genre_id == genre_id)
+        legacy = {"dan-gian": "co-tich", "hien-thuc-xa-hoi": "hien-thuc"}.get(genre_id)
+        query = query.where(
+            Story.genre_id.in_([genre_id, legacy])
+            if legacy
+            else Story.genre_id == genre_id
+        )
     if format is not None:
         query = query.where(Story.format == format)
     if origin is not None:
         query = query.where(Story.origin == origin)
+    if search:
+        query = query.where(
+            or_(
+                Story.title.icontains(search, autoescape=True),
+                Story.author.icontains(search, autoescape=True),
+                Story.summary.icontains(search, autoescape=True),
+            )
+        )
     return list(
         session.scalars(
             query.order_by(Story.published_at.desc(), Story.id.desc())

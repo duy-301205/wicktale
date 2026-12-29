@@ -165,8 +165,14 @@ export function parseStory(
   };
 }
 
-export async function loadCatalog(signal: AbortSignal): Promise<Story[]> {
-  return (await list("/v1/stories", signal)).map((row) => parseStory(row));
+export async function loadCatalog(query: URLSearchParams, signal: AbortSignal) {
+  const page = record(await storyRequest(`/v1/stories?${query}`, signal));
+  if (!Array.isArray(page.items) || typeof page.has_more !== "boolean")
+    throw new Error("Invalid catalog page");
+  return {
+    items: page.items.map((row) => parseStory(row)),
+    hasMore: page.has_more,
+  };
 }
 
 export async function loadRecentStories(signal: AbortSignal): Promise<Story[]> {

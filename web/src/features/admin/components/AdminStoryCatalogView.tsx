@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { PaginationControls, usePagedList } from "@/features/layout";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, FilePlus2, Pencil, Search } from "lucide-react";
 import {
@@ -34,45 +35,28 @@ const STATUS_LABELS: Record<AdminStoryStatus, string> = {
 export function AdminStoryCatalogView() {
   const router = useRouter();
   const { replaceDraft, resetDraft } = useAdminStore();
-  const [stories, setStories] = useState<readonly AdminStoryRecord[]>([]);
-  const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void listAdminStories(controller.signal).then(
-      (items) => {
-        if (!controller.signal.aborted) {
-          setStories(items);
-          setLoading(false);
-        }
-      },
-      () => {
-        if (!controller.signal.aborted) {
-          setError("Chưa thể tải kho truyện.");
-          setLoading(false);
-        }
-      },
-    );
-    return () => controller.abort();
-  }, []);
-
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
-
-  const filteredStories = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return stories.filter((story) => {
-      const matchStatus =
-        statusFilter === "all" || story.status === statusFilter;
-      const matchQuery =
-        !q ||
-        story.title.toLowerCase().includes(q) ||
-        story.author.toLowerCase().includes(q);
-      return matchStatus && matchQuery;
-    });
-  }, [query, statusFilter, stories]);
+  const load = useCallback(
+    (page: number, signal: AbortSignal) => {
+      const params = new URLSearchParams({
+        limit: "20",
+        offset: String(page * 20),
+      });
+      if (statusFilter !== "all") params.set("status", statusFilter);
+      if (query.trim()) params.set("q", query.trim());
+      return listAdminStories(params, signal);
+    },
+    [query, statusFilter],
+  );
+  const { page, setPage, data, loading, failed, refresh } = usePagedList(
+    load,
+    true,
+    200,
+  );
+  const filteredStories = data?.items ?? [];
 
   const handleEdit = async (story: AdminStoryRecord) => {
     setPending(true);
@@ -98,13 +82,8 @@ export function AdminStoryCatalogView() {
     setPending(true);
     setError("");
     try {
-      const updated = await changePublication(
-        story.id,
-        story.status === "hidden",
-      );
-      setStories((items) =>
-        items.map((item) => (item.id === updated.id ? updated : item)),
-      );
+      await changePublication(story.id, story.status === "hidden");
+      refresh();
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -151,10 +130,7 @@ export function AdminStoryCatalogView() {
         >
           {STATUS_TABS.map((tab) => {
             const active = statusFilter === tab.id;
-            const count =
-              tab.id === "all"
-                ? stories.length
-                : stories.filter((item) => item.status === tab.id).length;
+            const count = data?.counts[tab.id];
 
             return (
               <button
@@ -162,7 +138,10 @@ export function AdminStoryCatalogView() {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setStatusFilter(tab.id)}
+                onClick={() => {
+                  setPage(0);
+                  setStatusFilter(tab.id);
+                }}
                 className={`inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill px-4 text-xs font-semibold transition-colors ${
                   active
                     ? "bg-sage-soft text-ink"
@@ -170,7 +149,9 @@ export function AdminStoryCatalogView() {
                 }`}
               >
                 <span>{tab.label}</span>
-                <span className="tabular-nums text-ink-muted">{count}</span>
+                {count !== undefined && (
+                  <span className="tabular-nums text-ink-muted">{count}</span>
+                )}
               </button>
             );
           })}
@@ -183,8 +164,12 @@ export function AdminStoryCatalogView() {
           />
           <input
             type="search"
+            maxLength={255}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setPage(0);
+              setQuery(event.target.value);
+            }}
             aria-label="Tìm truyện trong kho quản trị"
             placeholder="Tìm tên truyện, tác giả..."
             className="h-11 w-full rounded-pill border border-line bg-page pr-4 pl-10 text-sm text-ink placeholder:text-ink-muted focus:border-line-strong focus:outline-none"
@@ -198,6 +183,19 @@ export function AdminStoryCatalogView() {
           <p className="p-8 text-center text-sm text-ink-secondary">
             Đang tải kho truyện…
           </p>
+        ) : failed ? (
+          <div className="flex flex-wrap items-center justify-center gap-2 p-5">
+            <p role="alert" className="text-sm text-error">
+              Chưa thể tải kho truyện.
+            </p>
+            <button
+              type="button"
+              onClick={refresh}
+              className="min-h-[var(--touch-min)] px-2 text-sm font-semibold text-sage"
+            >
+              Thử lại
+            </button>
+          </div>
         ) : filteredStories.length === 0 ? (
           <div className="p-8 text-center text-sm text-ink-secondary">
             Không tìm thấy truyện phù hợp.
@@ -286,6 +284,14 @@ export function AdminStoryCatalogView() {
           </ul>
         )}
       </div>
+      {data && (
+        <PaginationControls
+          page={page}
+          hasMore={data.hasMore}
+          onChange={setPage}
+          disabled={pending}
+        />
+      )}
     </div>
   );
 }

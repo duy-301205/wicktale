@@ -82,12 +82,3 @@ export function parseClassification(
       typeof row.literary_period === "string" ? row.literary_period : null,
   };
 }
-
-export function matchesGenre(genre: GenreId, filter: string): boolean {
-  return (
-    filter === "" ||
-    genre === filter ||
-    (filter === "dan-gian" && genre === "co-tich") ||
-    (filter === "hien-thuc-xa-hoi" && genre === "hien-thuc")
-  );
-}

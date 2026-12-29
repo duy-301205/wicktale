@@ -36,12 +36,12 @@ export function AmbientMixerCard() {
   return (
     <section
       aria-labelledby="ambient-mixer-heading"
-      className="rounded-lg border border-line bg-surface p-4 shadow-[var(--shadow-soft)]"
+      className="rounded-lg border border-line bg-surface p-5 shadow-[var(--shadow-soft)]"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 border-b border-line/70 pb-3">
         <h2
           id="ambient-mixer-heading"
-          className="text-sm font-bold text-ink"
+          className="font-serif text-base font-bold text-ink"
         >
           Bộ trộn âm thanh nền
         </h2>
