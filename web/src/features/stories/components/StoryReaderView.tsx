@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Lenis from "lenis";
 import {
-  ArrowLeft,
   BookOpen,
+  Check,
   ChevronLeft,
   ChevronRight,
+  CloudRain,
   Compass,
   Headphones,
   List,
@@ -15,11 +16,6 @@ import {
   Maximize2,
   Minimize2,
   Moon,
-  Pause,
-  Play,
-  Type,
-  Volume2,
-  VolumeX,
   X,
 } from "lucide-react";
 import { useAmbientStore } from "@/features/ambient";
@@ -30,16 +26,20 @@ import {
   seekPlaybackTime,
   usePlayerStore,
 } from "@/features/player";
-import { loadAudioUrl } from "../utils/storyApi";
+import { loadAudioUrl, prefetchChapter } from "../utils/storyApi";
 import { useChapterProgress } from "../hooks/useChapterProgress";
 import type { ReadingProgress } from "../utils/readingApi";
 import type { Story, StoryChapter } from "../types/story";
+import { findActiveSegmentIndex } from "../utils/syncUtils";
+import { ReaderAudioBar } from "./ReaderAudioBar";
 import {
-  findSpreadForSegment,
-  paginateBookSegments,
-} from "../utils/bookPagination";
-import { findActiveSegmentIndex, formatPlaybackTime } from "../utils/syncUtils";
-import { CornerLeaf, OpenBookSpread } from "./OpenBookSpread";
+  CandleMark,
+  ChapterOrnament,
+  HangingLanternDecor,
+  MarginLeavesDecor,
+  PaperCornerFlower,
+  RibbonBookmark,
+} from "./StationeryDecor";
 
 interface StoryReaderViewProps {
   readonly story: Story;
@@ -49,12 +49,11 @@ interface StoryReaderViewProps {
 
 type ReaderFont = "serif" | "sans";
 type ReaderSize = "sm" | "md" | "lg";
-type ReaderViewMode = "book" | "scroll";
 
 const SIZE_CLASSES: Record<ReaderSize, string> = {
-  sm: "text-[15px] leading-6",
-  md: "text-base leading-7",
-  lg: "text-lg leading-8",
+  sm: "text-[15px] leading-7",
+  md: "text-[17px] leading-8",
+  lg: "text-[19px] leading-9",
 };
 
 const SLEEP_CYCLE: readonly (number | null)[] = [null, 15, 30, 45];
@@ -79,10 +78,10 @@ export function StoryReaderView({
 
   const [fontFamily, setFontFamily] = useState<ReaderFont>("serif");
   const [fontSize, setFontSize] = useState<ReaderSize>("md");
-  const [viewMode, setViewMode] = useState<ReaderViewMode>("book");
   const [tocOpen, setTocOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [isBarHidden, setIsBarHidden] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isAudioBarHidden, setIsAudioBarHidden] = useState(false);
 
   const resume =
     initialProgress?.chapterNumber === chapter.number ? initialProgress : null;
@@ -90,12 +89,14 @@ export function StoryReaderView({
     0,
     Math.min(chapter.durationSeconds, resume?.positionSeconds ?? 0),
   );
-  const resumeSegment =
-    chapter.segments.find((segment) => segment.id === resume?.segmentId) ??
-    chapter.segments[findActiveSegmentIndex(chapter.segments, resumeTime)];
-  const [activeSegmentId, setActiveSegmentId] = useState(
-    resumeSegment?.id ?? "",
+  const resumeSegment = resume
+    ? (chapter.segments.find((segment) => segment.id === resume.segmentId) ??
+      chapter.segments[findActiveSegmentIndex(chapter.segments, resumeTime)])
+    : undefined;
+  const [selectedSegmentId, setSelectedSegmentId] = useState<string | null>(
+    null,
   );
+  const activeSegmentId = selectedSegmentId ?? resumeSegment?.id ?? "";
   const {
     save,
     failed: progressFailed,
@@ -113,26 +114,10 @@ export function StoryReaderView({
   const lenisRef = useRef<Lenis | null>(null);
   const segmentRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const lastActiveIdRef = useRef(resumeSegment?.id ?? "");
-  const scrollResumeId = useRef(
-    resume && resumeTime < chapter.durationSeconds
-      ? resumeSegment?.id
-      : undefined,
-  );
+  const hasAppliedInitialProgressRef = useRef(false);
+  const ignoreScrollUntilRef = useRef(0);
   const autoScrollPausedRef = useRef(false);
   const settingsRef = useRef<HTMLDivElement | null>(null);
-
-  const pages = useMemo(
-    () => paginateBookSegments(chapter.segments, fontSize),
-    [chapter.segments, fontSize],
-  );
-  const [spreadIndex, setSpreadIndex] = useState(() =>
-    resumeSegment
-      ? findSpreadForSegment(
-          paginateBookSegments(chapter.segments, "md"),
-          resumeSegment.id,
-        )
-      : 0,
-  );
 
   const isSameTrack =
     currentTrack?.storyId === story.id &&
@@ -168,44 +153,33 @@ export function StoryReaderView({
     };
   }, []);
 
-  // Phím mũi tên lật trang trong chế độ Sách mở
-  useEffect(() => {
-    if (viewMode !== "book") return;
-    const totalSpreads = Math.max(1, Math.ceil(pages.length / 2));
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT")
-      ) {
-        return;
-      }
-      if (event.key === "ArrowLeft") {
-        setSpreadIndex((prev) => Math.max(0, prev - 1));
-      } else if (event.key === "ArrowRight") {
-        setSpreadIndex((prev) => Math.min(totalSpreads - 1, prev + 1));
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pages.length, viewMode]);
-
   useEffect(() => {
     const onFullscreenChange = () => {
-      if (!document.fullscreenElement) {
-        setIsBarHidden(false);
-      }
+      setIsFullscreen(Boolean(document.fullscreenElement));
     };
     document.addEventListener("fullscreenchange", onFullscreenChange);
     return () =>
       document.removeEventListener("fullscreenchange", onFullscreenChange);
   }, []);
 
-  // Khởi tạo Lenis khi ở chế độ cuộn dọc
+  // Tạm dừng Lenis và khóa cuộn nền khi mở ngăn kéo Mục lục
   useEffect(() => {
-    if (viewMode !== "scroll") return;
+    const lenis = lenisRef.current;
+    if (tocOpen) {
+      lenis?.stop();
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = prevOverflow;
+        lenisRef.current?.start();
+      };
+    }
+    lenis?.start();
+    return undefined;
+  }, [tocOpen]);
+
+  // Khởi tạo Lenis để cuộn mượt theo giọng đọc
+  useEffect(() => {
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -215,10 +189,6 @@ export function StoryReaderView({
       duration: prefersReducedMotion ? 0 : 0.85,
     });
     lenisRef.current = lenis;
-    const resumedElement =
-      scrollResumeId.current && segmentRefs.current[scrollResumeId.current];
-    if (resumedElement)
-      lenis.scrollTo(resumedElement, { offset: -120, immediate: true });
 
     const pauseAutoScroll = () => {
       if (!autoScrollPausedRef.current) {
@@ -235,9 +205,74 @@ export function StoryReaderView({
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, [viewMode]);
+  }, []);
 
-  // Vòng rAF đồng bộ chữ bằng binary search, tự lật trang hoặc tự cuộn theo chế độ
+  // Khôi phục và cuộn tới đoạn đang đọc khi initialProgress sẵn sàng (kể cả khi mở từ cache)
+  useEffect(() => {
+    if (!hasHydrated || !user || hasAppliedInitialProgressRef.current) return;
+    if (!initialProgress || initialProgress.chapterNumber !== chapter.number) {
+      return;
+    }
+
+    const targetTime = Math.max(
+      0,
+      Math.min(chapter.durationSeconds, initialProgress.positionSeconds ?? 0),
+    );
+    const targetSegment =
+      chapter.segments.find(
+        (segment) => segment.id === initialProgress.segmentId,
+      ) ??
+      chapter.segments[findActiveSegmentIndex(chapter.segments, targetTime)];
+
+    if (!targetSegment) return;
+    lastActiveIdRef.current = targetSegment.id;
+    pendingStart.current = targetTime;
+
+    let cancelled = false;
+    let fallbackTimer = 0;
+
+    const scrollToTarget = () => {
+      if (cancelled) return;
+      const element = segmentRefs.current[targetSegment.id];
+      if (!element) return;
+      hasAppliedInitialProgressRef.current = true;
+      ignoreScrollUntilRef.current = Date.now() + 450;
+      const top = Math.max(
+        0,
+        element.getBoundingClientRect().top + window.scrollY - 120,
+      );
+      window.scrollTo({ top, behavior: "instant" as ScrollBehavior });
+      if (lenisRef.current) {
+        lenisRef.current.resize();
+        lenisRef.current.scrollTo(element, {
+          offset: -120,
+          immediate: true,
+          force: true,
+        });
+      }
+    };
+
+    const rafId = window.requestAnimationFrame(() => {
+      scrollToTarget();
+      // Dự phòng trường hợp Next.js router vừa reset scroll về đầu trang sau khi chuyển route
+      fallbackTimer = window.setTimeout(scrollToTarget, 150);
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(fallbackTimer);
+    };
+  }, [
+    chapter.durationSeconds,
+    chapter.number,
+    chapter.segments,
+    hasHydrated,
+    initialProgress,
+    user,
+  ]);
+
+  // Vòng rAF đồng bộ câu/đoạn đang đọc bằng binary search và tự cuộn mượt
   useEffect(() => {
     if (!shouldSyncHighlight) {
       return;
@@ -252,14 +287,12 @@ export function StoryReaderView({
 
       if (targetSegment && targetSegment.id !== lastActiveIdRef.current) {
         lastActiveIdRef.current = targetSegment.id;
-        setActiveSegmentId(targetSegment.id);
+        setSelectedSegmentId(targetSegment.id);
 
-        if (viewMode === "book") {
-          setSpreadIndex(findSpreadForSegment(pages, targetSegment.id));
-        } else if (!autoScrollPausedRef.current) {
+        if (!autoScrollPausedRef.current) {
           const element = segmentRefs.current[targetSegment.id];
           if (element && lenisRef.current) {
-            lenisRef.current.scrollTo(element, { offset: -120 });
+            lenisRef.current.scrollTo(element, { offset: -140 });
           }
         }
       }
@@ -272,7 +305,84 @@ export function StoryReaderView({
     return () => {
       window.cancelAnimationFrame(rafId);
     };
-  }, [chapter.segments, pages, shouldSyncHighlight, viewMode]);
+  }, [chapter.segments, shouldSyncHighlight]);
+
+  const currentIndex = story.chapters.findIndex(
+    (item) => item.slug === chapter.slug,
+  );
+  const prevChapter =
+    currentIndex > 0 ? story.chapters[currentIndex - 1] : undefined;
+  const nextChapter =
+    currentIndex >= 0 && currentIndex < story.chapters.length - 1
+      ? story.chapters[currentIndex + 1]
+      : undefined;
+
+  // Tải trước ngầm chương tiếp theo để bấm chuyển chương nhảy sang ngay
+  useEffect(() => {
+    if (!user || !nextChapter) return;
+    const controller = new AbortController();
+    void getAccessToken()
+      .then((token) =>
+        prefetchChapter(story.slug, nextChapter.slug, token, controller.signal),
+      )
+      .catch(() => {});
+    return () => controller.abort();
+  }, [nextChapter, story.slug, user]);
+
+  // Tự động lưu tiến trình đọc theo vị trí cuộn chuột khi không phát audio
+  useEffect(() => {
+    if (!user || isChapterPlaying || chapter.segments.length === 0) {
+      return;
+    }
+
+    let timerId = 0;
+    let hasScrolled = false;
+
+    const findVisibleSegment = () => {
+      const focusY = window.innerHeight * 0.4;
+      let candidate = chapter.segments[0];
+      for (const segment of chapter.segments) {
+        const el = segmentRefs.current[segment.id];
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= focusY) {
+          candidate = segment;
+        } else {
+          break;
+        }
+      }
+      return candidate;
+    };
+
+    const flushScrollProgress = () => {
+      const target = findVisibleSegment();
+      if (target) {
+        pendingStart.current = target.startTime;
+        save(target.startTime, target.id);
+      }
+    };
+
+    const onScroll = () => {
+      if (Date.now() < ignoreScrollUntilRef.current) return;
+      hasScrolled = true;
+      window.clearTimeout(timerId);
+      timerId = window.setTimeout(flushScrollProgress, 900);
+    };
+
+    const onPageHide = () => {
+      if (hasScrolled) flushScrollProgress();
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pagehide", onPageHide);
+
+    return () => {
+      window.clearTimeout(timerId);
+      if (hasScrolled) flushScrollProgress();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pagehide", onPageHide);
+    };
+  }, [chapter.segments, isChapterPlaying, save, user]);
 
   if (!hasHydrated) {
     return <WicktaleLoader label="Đang mở trang đọc..." />;
@@ -307,16 +417,6 @@ export function StoryReaderView({
       </section>
     );
   }
-
-  const currentIndex = story.chapters.findIndex(
-    (item) => item.slug === chapter.slug,
-  );
-  const prevChapter =
-    currentIndex > 0 ? story.chapters[currentIndex - 1] : undefined;
-  const nextChapter =
-    currentIndex >= 0 && currentIndex < story.chapters.length - 1
-      ? story.chapters[currentIndex + 1]
-      : undefined;
 
   const activeSegmentIndex = Math.max(
     0,
@@ -378,7 +478,7 @@ export function StoryReaderView({
 
   const handleSelectSegment = (segmentId: string, startTime: number) => {
     lastActiveIdRef.current = segmentId;
-    setActiveSegmentId(segmentId);
+    setSelectedSegmentId(segmentId);
     pendingStart.current = startTime;
     save(startTime, segmentId);
     if (isSameTrack) seekPlaybackTime(startTime);
@@ -388,7 +488,7 @@ export function StoryReaderView({
     setIsAutoScrollPaused(false);
     const currentEl = segmentRefs.current[activeSegmentId];
     if (currentEl && lenisRef.current) {
-      lenisRef.current.scrollTo(currentEl, { offset: -120 });
+      lenisRef.current.scrollTo(currentEl, { offset: -140 });
     }
   };
 
@@ -399,22 +499,18 @@ export function StoryReaderView({
   };
 
   const handleToggleFullscreen = async () => {
-    if (isBarHidden) {
-      setIsBarHidden(false);
-      if (document.fullscreenElement) {
-        try {
-          await document.exitFullscreen();
-        } catch {
-          // Bỏ qua nếu trình duyệt không cho phép thoát tự động
-        }
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        // Bỏ qua nếu trình duyệt chặn thoát tự động
       }
       return;
     }
-    setIsBarHidden(true);
     try {
       await document.documentElement.requestFullscreen();
     } catch {
-      // Vẫn giữ chế độ ẩn thanh công cụ nếu trình duyệt chặn fullscreen
+      // Bỏ qua nếu trình duyệt không hỗ trợ fullscreen
     }
   };
 
@@ -422,282 +518,200 @@ export function StoryReaderView({
   const sizeClass = SIZE_CLASSES[fontSize];
 
   return (
-    <div className="space-y-4">
-      {/* Thanh điều khiển đọc gọn (ẩn được để mở rộng tối đa không gian đọc) */}
-      {isBarHidden ? (
-        <div className="flex justify-end">
+    <div className="relative pb-4">
+      {/* Họa tiết đèn lồng & lá thảo mộc ở lề trang trên màn hình lớn */}
+      <HangingLanternDecor />
+      <MarginLeavesDecor />
+
+      {/* Thanh tiêu đề nổi gọn nhẹ phong cách giấy viết thư cổ điển */}
+      <header className="sticky top-2 z-30 mx-auto mb-5 flex h-12 max-w-[68rem] items-center justify-between gap-2 rounded-pill border border-line bg-glass px-2.5 shadow-[var(--shadow-soft)] backdrop-blur-md sm:px-4">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+          <Link
+            href={`/truyen/${story.slug}`}
+            aria-label="Quay lại chi tiết truyện"
+            title="Quay lại chi tiết truyện"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          </Link>
+
+          <Link
+            href="/"
+            className="flex shrink-0 items-center gap-1.5 rounded-pill px-1 py-0.5 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+          >
+            <CandleMark />
+            <span className="font-serif text-base font-bold tracking-tight text-ink sm:text-lg">
+              Wicktale
+            </span>
+          </Link>
+
+          <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
+
+          <p className="min-w-0 truncate font-serif text-sm font-medium text-ink sm:text-base">
+            {story.title}
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          {shouldSyncHighlight && isAutoScrollPaused && (
+            <button
+              type="button"
+              onClick={handleResumeAutoScroll}
+              className="hidden cursor-pointer items-center gap-1 rounded-pill border border-sage bg-sage-soft px-2.5 py-1 text-xs font-semibold text-ink sm:inline-flex"
+            >
+              <Compass className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
+              <span>Bám giọng đọc</span>
+            </button>
+          )}
+
+          {/* Nút cài đặt kiểu chữ & cỡ chữ (Aa) */}
+          <div ref={settingsRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setSettingsOpen((prev) => !prev)}
+              aria-expanded={settingsOpen}
+              aria-label="Cài đặt kiểu chữ và cỡ chữ"
+              title="Kiểu chữ và cỡ chữ"
+              className="inline-flex h-9 min-w-[38px] cursor-pointer items-center justify-center rounded-pill px-2 font-serif text-sm font-semibold text-ink transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+            >
+              Aa
+            </button>
+
+            {settingsOpen && (
+              <div className="absolute right-0 z-50 mt-2 w-56 space-y-3 rounded-xl border border-line bg-surface p-3.5 shadow-[var(--shadow-float)]">
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-bold tracking-wide text-ink-secondary uppercase">
+                    Kiểu chữ
+                  </p>
+                  <div className="grid grid-cols-2 gap-1 rounded-pill border border-line bg-page p-1">
+                    <button
+                      type="button"
+                      onClick={() => setFontFamily("serif")}
+                      className={`min-h-[32px] cursor-pointer rounded-pill text-xs font-semibold ${
+                        fontFamily === "serif"
+                          ? "bg-sage-soft text-ink"
+                          : "text-ink-secondary hover:text-ink"
+                      }`}
+                    >
+                      Có chân
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFontFamily("sans")}
+                      className={`min-h-[32px] cursor-pointer rounded-pill text-xs font-semibold ${
+                        fontFamily === "sans"
+                          ? "bg-sage-soft text-ink"
+                          : "text-ink-secondary hover:text-ink"
+                      }`}
+                    >
+                      Hiện đại
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-bold tracking-wide text-ink-secondary uppercase">
+                    Cỡ chữ
+                  </p>
+                  <div className="grid grid-cols-3 gap-1 rounded-pill border border-line bg-page p-1">
+                    {(["sm", "md", "lg"] as const).map((size) => (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => setFontSize(size)}
+                        className={`min-h-[32px] cursor-pointer rounded-pill text-xs font-semibold uppercase ${
+                          fontSize === size
+                            ? "bg-sage-soft text-ink"
+                            : "text-ink-secondary hover:text-ink"
+                        }`}
+                      >
+                        {size === "sm" ? "A-" : size === "md" ? "A" : "A+"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Đổi màu nền */}
+          <SiteThemeSwitcher compact />
+
+          {/* Hẹn giờ ngủ */}
+          <button
+            type="button"
+            onClick={handleCycleSleepTimer}
+            aria-pressed={sleepTimerMinutes !== null}
+            aria-label="Hẹn giờ ngủ"
+            title={
+              sleepTimerMinutes !== null
+                ? `Hẹn giờ ngủ: ${sleepTimerMinutes} phút`
+                : "Hẹn giờ ngủ"
+            }
+            className={`inline-flex h-9 cursor-pointer items-center gap-1 rounded-pill px-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
+              sleepTimerMinutes !== null
+                ? "bg-lantern-soft/55 text-ink"
+                : "text-ink-secondary hover:bg-subtle hover:text-ink"
+            }`}
+          >
+            <Moon className="h-4 w-4 text-lantern" aria-hidden="true" />
+            {sleepTimerMinutes !== null && (
+              <span className="tabular-nums">{sleepTimerMinutes}p</span>
+            )}
+          </button>
+
+          {/* Toàn màn hình */}
           <button
             type="button"
             onClick={() => void handleToggleFullscreen()}
-            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-pill border border-line bg-glass px-3.5 text-xs font-semibold text-ink shadow-[var(--shadow-soft)] backdrop-blur-md hover:border-line-strong"
+            aria-label={isFullscreen ? "Thoát toàn màn hình" : "Toàn màn hình"}
+            title={isFullscreen ? "Thoát toàn màn hình" : "Toàn màn hình"}
+            className="hidden h-9 w-9 cursor-pointer items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern sm:inline-flex"
           >
-            <Minimize2 className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
-            <span>Thoát toàn màn hình</span>
+            {isFullscreen ? (
+              <Minimize2 className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Maximize2 className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+
+          <span aria-hidden="true" className="h-4 w-px bg-line" />
+
+          {/* Nút bật/tắt âm thanh nền trên header */}
+          <button
+            type="button"
+            onClick={toggleAmbient}
+            aria-pressed={isAmbientEnabled}
+            aria-label={
+              isAmbientEnabled ? "Tắt âm thanh nền" : "Bật âm thanh nền"
+            }
+            title={isAmbientEnabled ? "Đang bật âm nền" : "Bật âm thanh nền"}
+            className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
+              isAmbientEnabled
+                ? "bg-sage-soft text-sage"
+                : "text-ink-secondary hover:bg-subtle hover:text-ink"
+            }`}
+          >
+            <CloudRain className="h-4.5 w-4.5" aria-hidden="true" />
+          </button>
+
+          <span aria-hidden="true" className="h-4 w-px bg-line" />
+
+          {/* Nút mở Mục lục chương */}
+          <button
+            type="button"
+            onClick={() => setTocOpen(true)}
+            aria-label="Mở mục lục chương"
+            title="Mục lục"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-ink transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+          >
+            <List className="h-4.5 w-4.5" aria-hidden="true" />
           </button>
         </div>
-      ) : (
-        <header className="sticky top-2 z-30 flex flex-wrap items-center justify-between gap-2 rounded-pill border border-line bg-glass px-3 py-1.5 shadow-[var(--shadow-soft)] backdrop-blur-md sm:px-4">
-          <div className="flex items-center gap-1.5">
-            <Link
-              href={`/truyen/${story.slug}`}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-pill border border-line bg-surface px-3 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
-              <span className="hidden sm:inline">Chi tiết</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setTocOpen(true)}
-              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-pill border border-line bg-surface px-3 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft"
-            >
-              <List className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
-              <span>Mục lục</span>
-            </button>
-          </div>
-
-          <p className="hidden min-w-0 truncate px-2 font-serif text-sm font-bold text-ink xl:block">
-            {story.title}
-          </p>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {viewMode === "scroll" &&
-              shouldSyncHighlight &&
-              isAutoScrollPaused && (
-                <button
-                  type="button"
-                  onClick={handleResumeAutoScroll}
-                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-pill border border-sage bg-sage-soft px-3 text-xs font-semibold text-ink"
-                >
-                  <Compass
-                    className="h-3.5 w-3.5 text-sage"
-                    aria-hidden="true"
-                  />
-                  <span>Bám giọng đọc</span>
-                </button>
-              )}
-
-            {chapter.hasAudio && (
-              <button
-                type="button"
-                onClick={handleToggleAudio}
-                disabled={audioStatus === "loading"}
-                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-pill border border-line-strong/35 bg-lantern px-3.5 text-xs font-bold text-on-accent shadow-xs transition-colors hover:bg-lantern-hover"
-              >
-                {isChapterPlaying ? (
-                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Play
-                    className="h-3.5 w-3.5 fill-current"
-                    aria-hidden="true"
-                  />
-                )}
-                <span>
-                  {audioStatus === "loading"
-                    ? "Đang tải…"
-                    : isChapterPlaying
-                      ? "Đang nghe"
-                      : "Nghe"}
-                </span>
-              </button>
-            )}
-
-            {/* Chế độ Sách mở / Cuộn dọc tách riêng trên thanh công cụ */}
-            <div
-              role="group"
-              aria-label="Chế độ trang"
-              className="hidden items-center gap-0.5 rounded-pill border border-line bg-surface p-0.5 sm:flex"
-            >
-              <button
-                type="button"
-                onClick={() => setViewMode("book")}
-                aria-pressed={viewMode === "book"}
-                className={`min-h-[30px] cursor-pointer rounded-pill px-2.5 text-xs font-semibold ${
-                  viewMode === "book"
-                    ? "bg-sage-soft text-ink"
-                    : "text-ink-secondary hover:text-ink"
-                }`}
-              >
-                Sách mở
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("scroll")}
-                aria-pressed={viewMode === "scroll"}
-                className={`min-h-[30px] cursor-pointer rounded-pill px-2.5 text-xs font-semibold ${
-                  viewMode === "scroll"
-                    ? "bg-sage-soft text-ink"
-                    : "text-ink-secondary hover:text-ink"
-                }`}
-              >
-                Cuộn dọc
-              </button>
-            </div>
-
-            {/* Menu cài đặt chữ Aa (chỉ kiểu chữ & cỡ chữ) */}
-            <div ref={settingsRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setSettingsOpen((prev) => !prev)}
-                aria-expanded={settingsOpen}
-                aria-label="Cài đặt kiểu chữ và cỡ chữ"
-                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-pill border border-line bg-surface px-3 text-xs font-bold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft"
-              >
-                <Type className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
-                <span>Aa</span>
-              </button>
-
-              {settingsOpen && (
-                <div className="absolute right-0 z-50 mt-2 w-60 space-y-3 rounded-lg border border-line bg-surface p-3.5 shadow-[var(--shadow-float)]">
-                  <div className="space-y-1.5 sm:hidden">
-                    <p className="text-[11px] font-bold tracking-wide text-ink-secondary uppercase">
-                      Chế độ trang
-                    </p>
-                    <div className="grid grid-cols-2 gap-1 rounded-pill border border-line bg-page p-1">
-                      <button
-                        type="button"
-                        onClick={() => setViewMode("book")}
-                        className={`min-h-[32px] cursor-pointer rounded-pill text-xs font-semibold ${
-                          viewMode === "book"
-                            ? "bg-sage-soft text-ink"
-                            : "text-ink-secondary hover:text-ink"
-                        }`}
-                      >
-                        Sách mở
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setViewMode("scroll")}
-                        className={`min-h-[32px] cursor-pointer rounded-pill text-xs font-semibold ${
-                          viewMode === "scroll"
-                            ? "bg-sage-soft text-ink"
-                            : "text-ink-secondary hover:text-ink"
-                        }`}
-                      >
-                        Cuộn dọc
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-bold tracking-wide text-ink-secondary uppercase">
-                      Kiểu chữ
-                    </p>
-                    <div className="grid grid-cols-2 gap-1 rounded-pill border border-line bg-page p-1">
-                      <button
-                        type="button"
-                        onClick={() => setFontFamily("serif")}
-                        className={`min-h-[32px] cursor-pointer rounded-pill text-xs font-semibold ${
-                          fontFamily === "serif"
-                            ? "bg-sage-soft text-ink"
-                            : "text-ink-secondary hover:text-ink"
-                        }`}
-                      >
-                        Có chân
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setFontFamily("sans")}
-                        className={`min-h-[32px] cursor-pointer rounded-pill text-xs font-semibold ${
-                          fontFamily === "sans"
-                            ? "bg-sage-soft text-ink"
-                            : "text-ink-secondary hover:text-ink"
-                        }`}
-                      >
-                        Hiện đại
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-bold tracking-wide text-ink-secondary uppercase">
-                      Cỡ chữ
-                    </p>
-                    <div className="grid grid-cols-3 gap-1 rounded-pill border border-line bg-page p-1">
-                      {(["sm", "md", "lg"] as const).map((size) => (
-                        <button
-                          key={size}
-                          type="button"
-                          onClick={() => setFontSize(size)}
-                          className={`min-h-[32px] cursor-pointer rounded-pill text-xs font-semibold uppercase ${
-                            fontSize === size
-                              ? "bg-sage-soft text-ink"
-                              : "text-ink-secondary hover:text-ink"
-                          }`}
-                        >
-                          {size === "sm" ? "A-" : size === "md" ? "A" : "A+"}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Âm thanh nền tách riêng trên thanh */}
-            <button
-              type="button"
-              onClick={toggleAmbient}
-              aria-pressed={isAmbientEnabled}
-              aria-label={
-                isAmbientEnabled ? "Tắt âm thanh nền" : "Bật âm thanh nền"
-              }
-              title="Âm thanh nền"
-              className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-xs font-semibold transition-colors ${
-                isAmbientEnabled
-                  ? "border-sage bg-sage-soft text-ink"
-                  : "border-line bg-surface text-ink-secondary hover:border-line-strong hover:text-ink"
-              }`}
-            >
-              {isAmbientEnabled ? (
-                <Volume2 className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
-              ) : (
-                <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              <span className="hidden lg:inline">
-                {isAmbientEnabled ? "Đang bật nền" : "Âm nền"}
-              </span>
-            </button>
-
-            {/* Hẹn giờ ngủ tách riêng trên thanh */}
-            <button
-              type="button"
-              onClick={handleCycleSleepTimer}
-              aria-pressed={sleepTimerMinutes !== null}
-              aria-label="Hẹn giờ ngủ"
-              title="Hẹn giờ ngủ"
-              className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-xs font-semibold transition-colors ${
-                sleepTimerMinutes !== null
-                  ? "border-lantern bg-lantern-soft/45 text-ink"
-                  : "border-line bg-surface text-ink-secondary hover:border-line-strong hover:text-ink"
-              }`}
-            >
-              <Moon className="h-3.5 w-3.5 text-lantern" aria-hidden="true" />
-              <span className="hidden md:inline">
-                {sleepTimerMinutes !== null
-                  ? `${sleepTimerMinutes}p`
-                  : "Hẹn giờ"}
-              </span>
-            </button>
-
-            {/* Đổi màu nền tách riêng trên thanh */}
-            <SiteThemeSwitcher compact />
-
-            <button
-              type="button"
-              onClick={() => void handleToggleFullscreen()}
-              aria-label="Đọc toàn màn hình"
-              title="Đọc toàn màn hình"
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-pill border border-line bg-surface text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
-            >
-              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </header>
-      )}
+      </header>
 
       {(audioStatus === "error" || progressFailed) && (
-        <div className="mx-auto max-w-xl text-center text-xs text-error">
+        <div className="mx-auto mb-3 max-w-xl text-center text-xs text-error">
           {audioStatus === "error" && (
             <p role="alert">Chưa thể phát audio. Vui lòng thử lại.</p>
           )}
@@ -707,78 +721,45 @@ export function StoryReaderView({
         </div>
       )}
 
-      {/* Nội dung chính: Sách mở 2 trang hoặc Cuộn dọc */}
-      {viewMode === "book" ? (
-        <OpenBookSpread
-          story={story}
-          chapter={chapter}
-          pages={pages}
-          spreadIndex={spreadIndex}
-          activeSegmentId={activeSegmentId}
-          fontClass={fontClass}
-          sizeClass={sizeClass}
-          isCompleted={isCompleted}
-          isFullscreen={isBarHidden}
-          prevChapter={prevChapter}
-          nextChapter={nextChapter}
-          onChangeSpread={setSpreadIndex}
-          onSelectSegment={handleSelectSegment}
-          onMarkCompleted={() =>
-            save(
-              chapter.durationSeconds,
-              chapter.segments.at(-1)?.id ?? null,
-              true,
-            )
-          }
-        />
-      ) : (
-        <div className="relative mx-auto w-full max-w-[49.5rem] rounded-xl border-4 border-sage/55 bg-sage/20 p-1.5 shadow-[var(--shadow-float)] sm:p-2">
-          {/* Dải ruy-băng đánh dấu trang */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-1.5 right-10 z-20 h-10 w-5 bg-sage shadow-xs"
-            style={{
-              clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%)",
-            }}
-          />
+      {/* Tờ giấy viết thư cổ điển ở trung tâm */}
+      <div className="relative z-10 mx-auto w-full max-w-[46rem]">
+        <div className="relative rounded-2xl border border-line-strong/60 bg-surface p-1.5 shadow-[var(--shadow-float)] sm:p-2.5">
+          {/* Dải ruy-băng đánh dấu trang góc trên phải */}
+          <div className="pointer-events-none absolute -top-1 right-6 z-20 sm:right-10">
+            <RibbonBookmark />
+          </div>
 
-          <div className="rounded-lg border border-line bg-surface text-ink">
-            <article className="mx-auto max-w-[65ch] px-5 py-8 sm:px-8 sm:py-10">
-            <header className="border-b border-line pb-6">
-              <p className="text-xs font-semibold tracking-wide text-sage uppercase">
-                {story.title}
-              </p>
-              <h1 className="mt-2 font-serif text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          {/* Khung giấy viết thư bên trong */}
+          <article className="relative rounded-xl border border-line/80 bg-surface px-5 pt-7 pb-10 text-ink sm:px-12 sm:pt-10 sm:pb-12">
+            {/* Nhành hoa ép khô góc trên trái */}
+            <div className="pointer-events-none absolute top-2 left-2 sm:top-3 sm:left-3">
+              <PaperCornerFlower />
+            </div>
+
+            {/* Tiêu đề chương căn giữa theo bố cục giấy viết thư */}
+            <header className="relative mx-auto max-w-lg pt-3 text-center sm:pt-2">
+              <div className="flex items-center justify-center gap-3 text-xs font-medium tracking-wider text-ink-secondary sm:text-sm">
+                <span aria-hidden="true" className="h-px w-8 bg-sage/50 sm:w-10" />
+                <span>Chương {chapter.number}</span>
+                <span aria-hidden="true" className="h-px w-8 bg-sage/50 sm:w-10" />
+              </div>
+
+              <h1 className="mt-2.5 font-serif text-2xl font-bold tracking-tight text-ink sm:text-4xl">
                 {chapter.title}
               </h1>
-              {chapter.hasAudio && (
-                <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink-secondary">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Headphones
-                      className="h-3.5 w-3.5 text-sage"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      {chapter.isSyntheticVoice
-                        ? "Giọng tổng hợp"
-                        : "Giọng thu"}{" "}
-                      • {chapter.voice}
-                    </span>
-                  </span>
-                  <span className="font-mono tabular-nums">
-                    {chapter.durationLabel}
-                  </span>
-                </div>
-              )}
-              <p className="mt-3 text-xs text-ink-muted">
-                Mẹo: Bấm vào từng đoạn văn để tua audio tới mốc thời gian tương
-                ứng.
-              </p>
+
+              <div className="mt-3">
+                <ChapterOrnament />
+              </div>
             </header>
 
-            <div className={`mt-8 space-y-4 ${fontClass} ${sizeClass}`}>
+            {/* Nội dung văn bản truyện: bấm vào từng đoạn để tua audio tới đoạn đó */}
+            <div
+              className={`mx-auto mt-7 max-w-[60ch] space-y-3.5 sm:mt-9 sm:space-y-4 ${fontClass} ${sizeClass}`}
+            >
               {chapter.segments.map((segment) => {
-                const isActive = activeSegmentId === segment.id;
+                const isActive =
+                  shouldSyncHighlight && activeSegmentId === segment.id;
                 return (
                   <button
                     key={segment.id}
@@ -789,77 +770,120 @@ export function StoryReaderView({
                     onClick={() =>
                       handleSelectSegment(segment.id, segment.startTime)
                     }
-                    className={`block w-full rounded-md border-l-2 px-4 py-3 text-left transition-colors ${
+                    className={`block w-full cursor-pointer rounded-md text-left transition-colors ${
                       isActive
-                        ? "border-lantern bg-lantern-soft/35 text-ink"
-                        : "border-transparent text-ink-secondary hover:bg-page/70 hover:text-ink"
+                        ? "-mx-2.5 bg-[var(--bg-reading-highlight)] px-2.5 py-1.5 text-ink"
+                        : "text-ink/90 hover:bg-page/70 hover:text-ink"
                     }`}
                   >
                     <span>{segment.text}</span>
-                    {isActive && (
-                      <span className="mt-1.5 block font-mono text-[11px] text-ink-muted tabular-nums">
-                        Mốc audio: {formatPlaybackTime(segment.startTime)} –{" "}
-                        {formatPlaybackTime(segment.endTime)}
-                      </span>
-                    )}
                   </button>
                 );
               })}
             </div>
 
+            {/* Điều hướng chương trước / chương sau ở cuối trang giấy */}
             <nav
               aria-label="Điều hướng chương"
-              className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6"
+              className="mx-auto mt-10 flex max-w-[60ch] flex-wrap items-center justify-between gap-3 border-t border-line pt-6"
             >
               {prevChapter ? (
                 <Link
                   href={`/doc/${story.slug}/${prevChapter.slug}`}
-                  className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink transition-colors hover:border-line-strong"
+                  className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-sage-soft"
                 >
                   <ChevronLeft
                     className="h-4 w-4 text-sage"
                     aria-hidden="true"
                   />
-                  <span>{prevChapter.title}</span>
+                  <span className="max-w-[11rem] truncate">
+                    {prevChapter.title}
+                  </span>
                 </Link>
               ) : (
                 <span />
               )}
 
-              {nextChapter ? (
-                <Link
-                  href={`/doc/${story.slug}/${nextChapter.slug}`}
-                  className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill bg-sage-soft px-4 text-xs font-semibold text-ink transition-colors hover:opacity-90"
-                >
-                  <span>{nextChapter.title}</span>
-                  <ChevronRight
-                    className="h-4 w-4 text-sage"
-                    aria-hidden="true"
-                  />
-                </Link>
-              ) : (
-                <Link
-                  href={`/truyen/${story.slug}`}
-                  className="inline-flex min-h-[var(--touch-min)] items-center gap-2 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink"
-                >
-                  <span>Hoàn thành • Về trang truyện</span>
-                </Link>
-              )}
-            </nav>
+              <div className="flex flex-wrap items-center gap-2">
+                {!isCompleted && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      save(
+                        chapter.durationSeconds,
+                        chapter.segments.at(-1)?.id ?? null,
+                        true,
+                      )
+                    }
+                    className="inline-flex min-h-[var(--touch-min)] cursor-pointer items-center gap-1.5 rounded-pill border border-line bg-page px-3.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
+                  >
+                    <Check className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
+                    <span>Đánh dấu xong</span>
+                  </button>
+                )}
 
-            <div className="flex items-center justify-between pt-6">
-              <CornerLeaf />
-              <CornerLeaf flip />
-            </div>
+                {nextChapter ? (
+                  <Link
+                    href={`/doc/${story.slug}/${nextChapter.slug}`}
+                    className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill bg-sage-soft px-4 text-xs font-semibold text-ink transition-colors hover:opacity-90"
+                  >
+                    <span className="max-w-[11rem] truncate">
+                      {nextChapter.title}
+                    </span>
+                    <ChevronRight
+                      className="h-4 w-4 text-sage"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                ) : (
+                  <Link
+                    href={`/truyen/${story.slug}`}
+                    className="inline-flex min-h-[var(--touch-min)] items-center gap-1.5 rounded-pill border border-line bg-page px-4 text-xs font-semibold text-ink hover:bg-sage-soft"
+                  >
+                    <span>Hoàn thành • Về trang truyện</span>
+                  </Link>
+                )}
+              </div>
+            </nav>
           </article>
-          </div>
         </div>
-      )}
+
+        {/* Thanh phát audio tích hợp ở cạnh dưới trang giấy (chỉ hiện khi chương có audio) */}
+        {chapter.hasAudio &&
+          (isAudioBarHidden ? (
+            <div className="sticky bottom-3 z-20 mt-4 flex justify-end px-2 sm:bottom-4 sm:px-0">
+              <button
+                type="button"
+                onClick={() => setIsAudioBarHidden(false)}
+                aria-label="Hiện thanh phát audio"
+                title="Hiện thanh phát audio"
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-pill border border-line bg-glass px-3.5 text-xs font-semibold text-ink shadow-[var(--shadow-float)] backdrop-blur-md transition-colors hover:border-line-strong hover:bg-sage-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+              >
+                <Headphones
+                  className="h-4 w-4 text-sage"
+                  aria-hidden="true"
+                />
+                <span>Trình phát</span>
+              </button>
+            </div>
+          ) : (
+            <ReaderAudioBar
+              storyId={story.id}
+              chapterSlug={chapter.slug}
+              durationSeconds={chapter.durationSeconds}
+              durationLabel={chapter.durationLabel}
+              audioStatus={audioStatus}
+              initialTime={resumeTime}
+              onTogglePlay={() => void handleToggleAudio()}
+              onHide={() => setIsAudioBarHidden(true)}
+            />
+          ))}
+      </div>
 
       {/* Ngăn kéo Mục lục chương */}
       {tocOpen && (
         <div
-          className="fixed inset-0 z-50 flex"
+          className="fixed inset-0 z-50 flex justify-end"
           role="dialog"
           aria-modal="true"
           aria-label="Mục lục chương"
@@ -868,7 +892,10 @@ export function StoryReaderView({
             className="fixed inset-0 bg-ink/30 backdrop-blur-[1px]"
             onClick={() => setTocOpen(false)}
           />
-          <aside className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col border-r border-line bg-surface p-5 shadow-[var(--shadow-float)]">
+          <aside
+            data-lenis-prevent
+            className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col border-l border-line bg-surface p-5 shadow-[var(--shadow-float)]"
+          >
             <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
               <div>
                 <p className="font-serif text-base font-bold text-ink">
@@ -890,7 +917,8 @@ export function StoryReaderView({
 
             <nav
               aria-label="Danh sách chương"
-              className="mt-4 flex-1 overflow-y-auto pr-1"
+              data-lenis-prevent
+              className="mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1"
             >
               <ul className="space-y-1.5">
                 {story.chapters.map((item, index) => {

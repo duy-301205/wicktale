@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import {
   BookOpen,
   Headphones,
@@ -286,7 +287,10 @@ export function GlobalAudioShell() {
     clearTrack();
   };
 
-  // Thẻ <audio> luôn giữ duy nhất ở cấp app; chỉ hiện thanh nổi khi có truyện đang phát.
+  // Thẻ <audio> luôn giữ duy nhất ở cấp app; ẩn thanh nổi trên trang đọc vì đã có thanh phát tích hợp.
+  const pathname = usePathname();
+  const isReaderRoute = pathname.startsWith("/doc");
+
   return (
     <>
       <audio
@@ -305,7 +309,7 @@ export function GlobalAudioShell() {
         }}
       />
 
-      {currentTrack && (
+      {currentTrack && !isReaderRoute && (
         <aside
           aria-label="Trình phát truyện nổi"
           className="pointer-events-none fixed inset-x-0 bottom-3 z-40 px-3 sm:bottom-4 sm:px-6"

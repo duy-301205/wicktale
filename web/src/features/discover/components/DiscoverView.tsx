@@ -1,22 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   formatLabels,
   genreLabels,
   loadCatalog,
-  loadRecentStories,
   optionKey,
   originLabels,
   StoryCover,
-  type Story,
 } from "@/features/stories";
 import Link from "next/link";
 import { PaginationControls, usePagedList } from "@/features/layout";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BookOpen, Eye, Headphones, MessageSquare, Search } from "lucide-react";
 import { getCatalogStories } from "../data/catalogStories";
-import { DiscoverRecentCarousel } from "./DiscoverRecentCarousel";
 import styles from "@/styles/selectPicker.module.css";
 
 const filterClass = `${styles.filter} h-11 w-full rounded-pill border border-line bg-page px-3 text-sm text-ink focus:border-line-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage`;
@@ -39,17 +36,6 @@ export function DiscoverView() {
   );
   const [onlyAudio, setOnlyAudio] = useState(requestedAudio);
   const [query, setQuery] = useState("");
-  const [recentStories, setRecentStories] = useState<Story[]>([]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void loadRecentStories(controller.signal, 10)
-      .then((items) => {
-        if (!controller.signal.aborted) setRecentStories(items);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
 
   const load = useCallback(
     async (page: number, signal: AbortSignal) => {
@@ -187,11 +173,6 @@ export function DiscoverView() {
         </div>
       </section>
 
-      {/* Băng chuyền 10 truyện mới xuất bản (chỉ hiện khi chưa lọc) */}
-      {isDefaultFilter && recentStories.length > 0 && (
-        <DiscoverRecentCarousel stories={recentStories} />
-      )}
-
       {/* Số lượng kết quả */}
       <div className="flex items-center justify-between text-xs text-ink-secondary">
         <span className="tabular-nums">
@@ -245,7 +226,7 @@ export function DiscoverView() {
           </button>
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {filteredStories.map((story) => (
             <Link
               key={story.id}

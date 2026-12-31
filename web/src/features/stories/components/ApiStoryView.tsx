@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import { getAccessToken, useAuthStore } from "@/features/auth";
 import { WicktaleLoader } from "@/features/layout";
 import type { Story, StoryChapter } from "../types/story";
-import { loadChapter, loadStory, recordStoryView } from "../utils/storyApi";
+import {
+  getCachedChapter,
+  getCachedStory,
+  loadChapter,
+  loadStory,
+  recordStoryView,
+} from "../utils/storyApi";
 import { readProgress, type ReadingProgress } from "../utils/readingApi";
 import { StoryDetailView } from "./StoryDetailView";
 import { StoryReaderView } from "./StoryReaderView";
@@ -18,12 +24,24 @@ export function ApiStoryView({
 }) {
   const user = useAuthStore((state) => state.user);
   const hydrated = useAuthStore((state) => state.hasHydrated);
-  const [result, setResult] = useState<{
-    story: Story | null;
-    chapter?: StoryChapter;
-    progress?: ReadingProgress | null;
-    failed?: boolean;
-  }>();
+  const [result, setResult] = useState<
+    | {
+        story: Story | null;
+        chapter?: StoryChapter;
+        progress?: ReadingProgress | null;
+        failed?: boolean;
+      }
+    | undefined
+  >(() => {
+    const cachedStory = getCachedStory(slug);
+    const cachedChapter = chapterSlug
+      ? getCachedChapter(slug, chapterSlug)
+      : undefined;
+    if (cachedStory && (!chapterSlug || cachedChapter)) {
+      return { story: cachedStory, chapter: cachedChapter };
+    }
+    return undefined;
+  });
   const userId = user?.id;
   const canRecordView =
     result?.story?.slug === slug &&

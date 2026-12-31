@@ -6,6 +6,7 @@ import { AmbientAudioSync } from "@/features/ambient";
 import { GlobalAudioShell } from "@/features/player";
 import { AppFooter } from "./AppFooter";
 import { AppHeader } from "./AppHeader";
+import { BotanicalCornerDecor } from "./BotanicalCornerDecor";
 
 interface AppShellProps {
   readonly children: ReactNode;
@@ -22,6 +23,7 @@ export function AppShell({ children }: AppShellProps) {
         children
       ) : (
         <div className="relative flex min-h-screen flex-col overflow-x-clip">
+          {!isReaderRoute && <BotanicalCornerDecor />}
           <AppHeader />
           <main
             className={`relative z-10 mx-auto w-full flex-1 ${

@@ -186,17 +186,53 @@ export async function loadRecentStories(
   return page.items.map((row) => parseStory(row));
 }
 
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const storyCache = new Map<string, { value: Story; expiresAt: number }>();
+const chapterCache = new Map<
+  string,
+  { value: StoryChapter; expiresAt: number }
+>();
+
+export function getCachedStory(slug: string): Story | undefined {
+  const entry = storyCache.get(slug);
+  if (!entry) return undefined;
+  if (Date.now() > entry.expiresAt) {
+    storyCache.delete(slug);
+    return undefined;
+  }
+  return entry.value;
+}
+
+export function getCachedChapter(
+  slug: string,
+  chapter: string,
+): StoryChapter | undefined {
+  const key = `${slug}/${chapter}`;
+  const entry = chapterCache.get(key);
+  if (!entry) return undefined;
+  if (Date.now() > entry.expiresAt) {
+    chapterCache.delete(key);
+    return undefined;
+  }
+  return entry.value;
+}
+
 export async function loadStory(
   slug: string,
   signal: AbortSignal,
 ): Promise<Story | null> {
+  const cached = getCachedStory(slug);
+  if (cached) return cached;
+
   const path = `/v1/stories/${encodeURIComponent(slug)}`;
-  const story = await storyRequest(path, signal);
+  const [story, chapters] = await Promise.all([
+    storyRequest(path, signal),
+    list(`${path}/chapters`, signal).catch(() => []),
+  ]);
   if (story === null) return null;
-  return parseStory(
-    story,
-    (await list(`${path}/chapters`, signal)).map(parseChapter),
-  );
+  const parsed = parseStory(story, chapters.map(parseChapter));
+  storyCache.set(slug, { value: parsed, expiresAt: Date.now() + CACHE_TTL_MS });
+  return parsed;
 }
 
 export async function recordStoryView(slug: string, signal: AbortSignal) {
@@ -224,8 +260,30 @@ export async function loadChapter(
   token: string,
   signal: AbortSignal,
 ): Promise<StoryChapter> {
+  const cached = getCachedChapter(slug, chapter);
+  if (cached) return cached;
+
   const path = `/v1/stories/${encodeURIComponent(slug)}/chapters/${encodeURIComponent(chapter)}`;
-  return parseChapter(await storyRequest(path, signal, token));
+  const parsed = parseChapter(await storyRequest(path, signal, token));
+  chapterCache.set(`${slug}/${chapter}`, {
+    value: parsed,
+    expiresAt: Date.now() + CACHE_TTL_MS,
+  });
+  return parsed;
+}
+
+export async function prefetchChapter(
+  slug: string,
+  chapter: string,
+  token: string,
+  signal: AbortSignal,
+): Promise<void> {
+  if (getCachedChapter(slug, chapter)) return;
+  try {
+    await loadChapter(slug, chapter, token, signal);
+  } catch {
+    // Bỏ qua lỗi khi tải trước ngầm
+  }
 }
 
 export async function loadAudioUrl(

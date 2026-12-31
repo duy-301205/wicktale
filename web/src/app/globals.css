@@ -7,6 +7,7 @@
   --bg-surface-elevated: rgba(251, 249, 242, 0.94);
   --bg-subtle: #ede6d5;
   --bg-glass: rgba(251, 249, 242, 0.88);
+  --bg-reading-highlight: rgba(241, 203, 136, 0.34);
 
   --text-primary: #2f2a24;
   --text-secondary: #686054;
@@ -48,6 +49,7 @@
   --bg-surface-elevated: rgba(251, 249, 242, 0.94);
   --bg-subtle: #ede6d5;
   --bg-glass: rgba(251, 249, 242, 0.88);
+  --bg-reading-highlight: rgba(241, 203, 136, 0.34);
   --text-primary: #2f2a24;
   --text-secondary: #686054;
   --text-muted: #746b5e;
@@ -68,6 +70,7 @@
   --bg-surface-elevated: rgba(250, 250, 242, 0.94);
   --bg-subtle: #e2ead4;
   --bg-glass: rgba(250, 250, 242, 0.88);
+  --bg-reading-highlight: rgba(232, 208, 138, 0.34);
   --text-primary: #2b3623;
   --text-secondary: #59664e;
   --text-muted: #67735c;
@@ -84,48 +87,50 @@
 
 [data-site-theme="night"] {
   --text-error: #f5a49a;
-  --bg-page: #1b2024;
-  --bg-surface: #242a2f;
-  --bg-surface-elevated: rgba(36, 42, 47, 0.94);
-  --bg-subtle: #2f373e;
-  --bg-glass: rgba(36, 42, 47, 0.88);
-  --text-primary: #e8ecef;
-  --text-secondary: #b6c0c8;
-  --text-muted: #8a96a0;
-  --text-on-accent: #1b2024;
-  --accent-primary: #e0ac5f;
-  --accent-primary-hover: #cc974a;
-  --accent-primary-soft: rgba(217, 165, 91, 0.24);
-  --accent-secondary: #87a676;
-  --accent-secondary-soft: rgba(135, 166, 118, 0.24);
-  --accent-track: #7f9c70;
-  --border-subtle: rgba(176, 184, 192, 0.22);
-  --border-strong: rgba(176, 184, 192, 0.38);
-  --shadow-soft: 0 8px 28px -8px rgba(0, 0, 0, 0.34);
-  --shadow-float: 0 14px 36px -8px rgba(0, 0, 0, 0.48);
+  --bg-page: #181d21;
+  --bg-surface: #252c32;
+  --bg-surface-elevated: rgba(41, 49, 56, 0.95);
+  --bg-subtle: #303941;
+  --bg-glass: rgba(37, 44, 50, 0.9);
+  --bg-reading-highlight: rgba(162, 176, 188, 0.22);
+  --text-primary: #eef2f5;
+  --text-secondary: #bcc6ce;
+  --text-muted: #9aa6b0;
+  --text-on-accent: #181d21;
+  --accent-primary: #e4b267;
+  --accent-primary-hover: #d19c4d;
+  --accent-primary-soft: rgba(228, 178, 103, 0.28);
+  --accent-secondary: #8fae7d;
+  --accent-secondary-soft: rgba(143, 174, 125, 0.26);
+  --accent-track: #84a374;
+  --border-subtle: rgba(186, 196, 206, 0.26);
+  --border-strong: rgba(186, 196, 206, 0.44);
+  --shadow-soft: 0 8px 28px -8px rgba(0, 0, 0, 0.42);
+  --shadow-float: 0 14px 36px -8px rgba(0, 0, 0, 0.58);
 }
 
 [data-site-theme="midnight"] {
   --text-error: #f5a49a;
-  --bg-page: #0a141a;
-  --bg-surface: #101d24;
-  --bg-surface-elevated: rgba(16, 29, 36, 0.94);
-  --bg-subtle: #172831;
-  --bg-glass: rgba(16, 29, 36, 0.88);
-  --text-primary: #eef2f0;
-  --text-secondary: #9eb0b8;
-  --text-muted: #768a94;
-  --text-on-accent: #0a141a;
-  --accent-primary: #e2b76d;
-  --accent-primary-hover: #cfa154;
-  --accent-primary-soft: rgba(226, 183, 109, 0.22);
-  --accent-secondary: #7ea398;
-  --accent-secondary-soft: rgba(126, 163, 152, 0.2);
-  --accent-track: #6d9489;
-  --border-subtle: rgba(158, 176, 184, 0.18);
-  --border-strong: rgba(158, 176, 184, 0.34);
-  --shadow-soft: 0 8px 28px -8px rgba(0, 0, 0, 0.45);
-  --shadow-float: 0 14px 36px -8px rgba(0, 0, 0, 0.6);
+  --bg-page: #091217;
+  --bg-surface: #13222b;
+  --bg-surface-elevated: rgba(22, 39, 49, 0.95);
+  --bg-subtle: #1b2f3b;
+  --bg-glass: rgba(19, 34, 43, 0.9);
+  --bg-reading-highlight: rgba(152, 176, 190, 0.22);
+  --text-primary: #eff4f2;
+  --text-secondary: #a9bcc4;
+  --text-muted: #8fa3ad;
+  --text-on-accent: #091217;
+  --accent-primary: #e6bc73;
+  --accent-primary-hover: #d3a659;
+  --accent-primary-soft: rgba(230, 188, 115, 0.26);
+  --accent-secondary: #87aea3;
+  --accent-secondary-soft: rgba(135, 174, 163, 0.24);
+  --accent-track: #779f94;
+  --border-subtle: rgba(168, 192, 204, 0.25);
+  --border-strong: rgba(168, 192, 204, 0.42);
+  --shadow-soft: 0 8px 28px -8px rgba(0, 0, 0, 0.55);
+  --shadow-float: 0 14px 36px -8px rgba(0, 0, 0, 0.7);
 }
 
 /* Mood tokens: mở rộng mood mới chỉ cần thêm block [data-mood] tại đây */
@@ -179,6 +184,7 @@
   --color-surface-elevated: var(--bg-surface-elevated);
   --color-subtle: var(--bg-subtle);
   --color-glass: var(--bg-glass);
+  --color-reading-highlight: var(--bg-reading-highlight);
 
   --color-ink: var(--text-primary);
   --color-ink-secondary: var(--text-secondary);
