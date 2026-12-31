@@ -29,7 +29,7 @@ import {
 import { loadAudioUrl, prefetchChapter } from "../utils/storyApi";
 import { useChapterProgress } from "../hooks/useChapterProgress";
 import type { ReadingProgress } from "../utils/readingApi";
-import type { Story, StoryChapter } from "../types/story";
+import type { Story, StoryChapter, SyncSegment } from "../types/story";
 import { findActiveSegmentIndex } from "../utils/syncUtils";
 import { ReaderAudioBar } from "./ReaderAudioBar";
 import {
@@ -336,7 +336,7 @@ export function StoryReaderView({
     }
 
     let timerId = 0;
-    let hasScrolled = false;
+    let pending: SyncSegment | null = null;
 
     const findVisibleSegment = () => {
       const focusY = window.innerHeight * 0.4;
@@ -355,22 +355,22 @@ export function StoryReaderView({
     };
 
     const flushScrollProgress = () => {
-      const target = findVisibleSegment();
-      if (target) {
-        pendingStart.current = target.startTime;
-        save(target.startTime, target.id);
-      }
+      const target = pending;
+      if (!target) return;
+      pending = null;
+      pendingStart.current = target.startTime;
+      save(target.startTime, target.id);
     };
 
     const onScroll = () => {
       if (Date.now() < ignoreScrollUntilRef.current) return;
-      hasScrolled = true;
+      pending = findVisibleSegment() ?? null;
       window.clearTimeout(timerId);
       timerId = window.setTimeout(flushScrollProgress, 900);
     };
 
     const onPageHide = () => {
-      if (hasScrolled) flushScrollProgress();
+      flushScrollProgress();
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -378,7 +378,7 @@ export function StoryReaderView({
 
     return () => {
       window.clearTimeout(timerId);
-      if (hasScrolled) flushScrollProgress();
+      flushScrollProgress();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pagehide", onPageHide);
     };

@@ -18,7 +18,16 @@ export function useChapterProgress(
   const queue = useRef(Promise.resolve());
   const mounted = useRef(false);
   const [failed, setFailed] = useState(false);
-  const [isCompleted, setIsCompleted] = useState(initial?.completed ?? false);
+  const [markedCompleted, setMarkedCompleted] = useState(
+    initial?.completed ?? false,
+  );
+  const isCompleted = Boolean(initial?.completed) || markedCompleted;
+
+  useEffect(() => {
+    if (initial?.completed) {
+      completed.current = true;
+    }
+  }, [initial?.completed]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -50,7 +59,7 @@ export function useChapterProgress(
           await writeProgress(story.slug, chapter.slug, payload, token);
           if (mounted.current) {
             setFailed(false);
-            setIsCompleted(payload.completed);
+            setMarkedCompleted(payload.completed);
           }
         } catch {
           if (latest.current === signature) latest.current = "";
