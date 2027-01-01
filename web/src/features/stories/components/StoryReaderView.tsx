@@ -119,6 +119,13 @@ export function StoryReaderView({
   const autoScrollPausedRef = useRef(false);
   const settingsRef = useRef<HTMLDivElement | null>(null);
 
+  // Đặt lại cờ khi rời trang (kể cả khi Next.js giữ component bằng Activity)
+  useEffect(() => {
+    return () => {
+      hasAppliedInitialProgressRef.current = false;
+    };
+  }, []);
+
   const isSameTrack =
     currentTrack?.storyId === story.id &&
     currentTrack?.chapterSlug === chapter.slug;
@@ -207,9 +214,13 @@ export function StoryReaderView({
     };
   }, []);
 
+  const isLoggedIn = Boolean(user);
+
   // Khôi phục và cuộn tới đoạn đang đọc khi initialProgress sẵn sàng (kể cả khi mở từ cache)
   useEffect(() => {
-    if (!hasHydrated || !user || hasAppliedInitialProgressRef.current) return;
+    if (!hasHydrated || !isLoggedIn || hasAppliedInitialProgressRef.current) {
+      return;
+    }
     if (!initialProgress || initialProgress.chapterNumber !== chapter.number) {
       return;
     }
@@ -228,48 +239,68 @@ export function StoryReaderView({
     lastActiveIdRef.current = targetSegment.id;
     pendingStart.current = targetTime;
 
-    let cancelled = false;
-    let fallbackTimer = 0;
+    let rafId = 0;
+    let stableSince = 0;
+    const startedAt = performance.now();
+    const userEvents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
-    const scrollToTarget = () => {
-      if (cancelled) return;
-      const element = segmentRefs.current[targetSegment.id];
-      if (!element) return;
+    const stop = () => {
+      window.cancelAnimationFrame(rafId);
+      userEvents.forEach((name) => window.removeEventListener(name, finish));
+    };
+
+    // Xong việc hoặc người dùng tự thao tác thì dừng kéo trang
+    const finish = () => {
       hasAppliedInitialProgressRef.current = true;
-      ignoreScrollUntilRef.current = Date.now() + 450;
-      const top = Math.max(
-        0,
-        element.getBoundingClientRect().top + window.scrollY - 120,
-      );
-      window.scrollTo({ top, behavior: "instant" as ScrollBehavior });
-      if (lenisRef.current) {
-        lenisRef.current.resize();
-        lenisRef.current.scrollTo(element, {
-          offset: -120,
-          immediate: true,
-          force: true,
-        });
+      stop();
+    };
+
+    const tick = (now: number) => {
+      const element = segmentRefs.current[targetSegment.id];
+      if (element && element.getClientRects().length > 0) {
+        const maxTop = Math.max(
+          0,
+          document.documentElement.scrollHeight - window.innerHeight,
+        );
+        const top = Math.max(
+          0,
+          Math.min(
+            maxTop,
+            element.getBoundingClientRect().top + window.scrollY - 120,
+          ),
+        );
+        if (Math.abs(window.scrollY - top) > 2) {
+          stableSince = 0;
+          ignoreScrollUntilRef.current = Date.now() + 450;
+          window.scrollTo({ top, behavior: "instant" as ScrollBehavior });
+          lenisRef.current?.resize();
+        } else if (!stableSince) {
+          stableSince = now;
+        } else if (now - stableSince > 500) {
+          finish();
+          return;
+        }
+      }
+      if (now - startedAt < 3000) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        finish();
       }
     };
 
-    const rafId = window.requestAnimationFrame(() => {
-      scrollToTarget();
-      // Dự phòng trường hợp Next.js router vừa reset scroll về đầu trang sau khi chuyển route
-      fallbackTimer = window.setTimeout(scrollToTarget, 150);
-    });
+    userEvents.forEach((name) =>
+      window.addEventListener(name, finish, { passive: true }),
+    );
+    rafId = window.requestAnimationFrame(tick);
 
-    return () => {
-      cancelled = true;
-      window.cancelAnimationFrame(rafId);
-      window.clearTimeout(fallbackTimer);
-    };
+    return stop;
   }, [
     chapter.durationSeconds,
     chapter.number,
     chapter.segments,
     hasHydrated,
     initialProgress,
-    user,
+    isLoggedIn,
   ]);
 
   // Vòng rAF đồng bộ câu/đoạn đang đọc bằng binary search và tự cuộn mượt
@@ -340,16 +371,12 @@ export function StoryReaderView({
 
     const findVisibleSegment = () => {
       const focusY = window.innerHeight * 0.4;
-      let candidate = chapter.segments[0];
+      let candidate: SyncSegment | null = null;
       for (const segment of chapter.segments) {
         const el = segmentRefs.current[segment.id];
         if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= focusY) {
-          candidate = segment;
-        } else {
-          break;
-        }
+        if (candidate && el.getBoundingClientRect().top > focusY) break;
+        candidate = segment;
       }
       return candidate;
     };
@@ -364,7 +391,7 @@ export function StoryReaderView({
 
     const onScroll = () => {
       if (Date.now() < ignoreScrollUntilRef.current) return;
-      pending = findVisibleSegment() ?? null;
+      pending = findVisibleSegment() ?? pending;
       window.clearTimeout(timerId);
       timerId = window.setTimeout(flushScrollProgress, 900);
     };
