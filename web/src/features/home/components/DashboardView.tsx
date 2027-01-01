@@ -197,6 +197,16 @@ export function DashboardView({
     return () => controller.abort();
   }, [revision, user.id]);
 
+  useEffect(() => {
+    const onProgressSaved = () => {
+      setRevision((value) => value + 1);
+    };
+    window.addEventListener("wicktale:progress-saved", onProgressSaved);
+    return () => {
+      window.removeEventListener("wicktale:progress-saved", onProgressSaved);
+    };
+  }, []);
+
   const primaryEntry = entries?.[0];
   const secondaryEntries = entries ? entries.slice(1, 4) : [];
 

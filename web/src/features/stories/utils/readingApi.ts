@@ -56,6 +56,9 @@ export async function writeProgress(
       completed: progress.completed,
     },
   });
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("wicktale:progress-saved"));
+  }
 }
 
 export async function readBookmark(

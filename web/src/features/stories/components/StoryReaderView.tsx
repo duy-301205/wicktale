@@ -385,8 +385,13 @@ export function StoryReaderView({
       const target = pending;
       if (!target) return;
       pending = null;
-      pendingStart.current = target.startTime;
-      save(target.startTime, target.id);
+      const activeAudioTime = isSameTrack
+        ? getPlaybackTime()
+        : pendingStart.current;
+      const nextTime =
+        target.startTime > 0 ? target.startTime : activeAudioTime;
+      pendingStart.current = nextTime;
+      save(nextTime, target.id);
     };
 
     const onScroll = () => {
@@ -409,7 +414,7 @@ export function StoryReaderView({
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pagehide", onPageHide);
     };
-  }, [chapter.segments, isChapterPlaying, save, user]);
+  }, [chapter.segments, isChapterPlaying, isSameTrack, save, user]);
 
   if (!hasHydrated) {
     return <WicktaleLoader label="Đang mở trang đọc..." />;
@@ -456,6 +461,7 @@ export function StoryReaderView({
 
   const makeTrack = () => ({
     storyId: story.id,
+    storySlug: story.slug,
     title: story.title,
     chapterTitle: chapter.title,
     chapterSlug: chapter.slug,

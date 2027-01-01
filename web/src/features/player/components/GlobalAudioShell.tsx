@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { ambientAudioEngine, useAmbientStore } from "@/features/ambient";
 import { useListeningTime } from "../hooks/useListeningTime";
+import { useMiniPlayerProgress } from "../hooks/useMiniPlayerProgress";
 import { type ListeningMode, usePlayerStore } from "../store/usePlayerStore";
 import {
   getPlaybackTime,
@@ -290,6 +291,7 @@ export function GlobalAudioShell() {
   // Thẻ <audio> luôn giữ duy nhất ở cấp app; ẩn thanh nổi trên trang đọc vì đã có thanh phát tích hợp.
   const pathname = usePathname();
   const isReaderRoute = pathname.startsWith("/doc");
+  useMiniPlayerProgress(currentTrack, isPlaying, isReaderRoute);
 
   return (
     <>

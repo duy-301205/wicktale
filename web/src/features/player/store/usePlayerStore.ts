@@ -4,6 +4,7 @@ export type ListeningMode = "read" | "listen" | "sync";
 
 export interface PlayerTrack {
   readonly storyId: string;
+  readonly storySlug?: string;
   readonly title: string;
   readonly chapterTitle: string;
   readonly chapterSlug?: string;
