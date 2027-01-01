@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -71,3 +72,27 @@ class ChapterMedia(BaseModel):
     audio_url: str | None
     sync_url: str | None
     expires_in: int | None
+
+
+class BookReviewSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    slug: str
+    book_title: str
+    book_author: str
+    review_title: str
+    summary: str
+    duration_seconds: float
+    voice: str | None
+    is_synthetic_voice: bool
+    has_audio: bool
+    cover_key: str | None
+    published_at: datetime | None
+
+
+class BookReviewDetail(BookReviewSummary):
+    who_is_it_for: str
+    segments: list[SyncSegment]
+    affiliate_url: str | None
+    affiliate_label: str | None

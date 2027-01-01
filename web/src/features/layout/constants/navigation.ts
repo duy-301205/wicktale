@@ -20,6 +20,7 @@ export const SITE_COPY = {
 export const MAIN_NAV_ITEMS: readonly NavItem[] = [
   { label: "Trang chủ", href: "/" },
   { label: "Khám phá", href: "/kham-pha" },
+  { label: "Review sách", href: "/review-sach" },
   { label: "Tủ sách của tôi", href: "/tu-sach" },
   { label: "Âm thanh nền", href: "/am-thanh" },
 ] as const;

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
   BarChart3,
+  BookMarked,
   BookOpen,
   FilePlus2,
   Lamp,
@@ -23,6 +24,7 @@ interface AdminShellProps {
 const PRIMARY_MENU = [
   { label: "Kho truyện", href: "/admin", icon: BookOpen },
   { label: "Soạn và xuất bản", href: "/admin/soan-truyen", icon: FilePlus2 },
+  { label: "Review sách", href: "/admin/review-sach", icon: BookMarked },
   { label: "Bình luận", href: "/admin/binh-luan", icon: MessageSquare },
 ] as const;
 

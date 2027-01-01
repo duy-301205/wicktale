@@ -212,3 +212,39 @@ class Comment(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class BookReview(Base):
+    __tablename__ = "book_reviews"
+    __table_args__ = (
+        CheckConstraint("duration_seconds >= 0", name="book_review_duration"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(160), unique=True)
+    book_title: Mapped[str] = mapped_column(String(255))
+    book_author: Mapped[str] = mapped_column(String(255))
+    review_title: Mapped[str] = mapped_column(String(255))
+    summary: Mapped[str] = mapped_column(Text)
+    who_is_it_for: Mapped[str] = mapped_column(Text)
+    duration_seconds: Mapped[float] = mapped_column(server_default=text("0"))
+    voice: Mapped[str | None] = mapped_column(String(120))
+    is_synthetic_voice: Mapped[bool] = mapped_column(server_default=text("false"))
+    segments: Mapped[list[dict[str, object]]] = mapped_column(
+        JSONB, server_default=text("'[]'")
+    )
+    audio_key: Mapped[str | None] = mapped_column(Text)
+    sync_key: Mapped[str | None] = mapped_column(Text)
+    cover_key: Mapped[str | None] = mapped_column(Text)
+    affiliate_url: Mapped[str | None] = mapped_column(Text)
+    affiliate_label: Mapped[str | None] = mapped_column(String(120))
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), index=True
+    )
+    hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_by: Mapped[str | None] = mapped_column(String(100))
+
+    @property
+    def has_audio(self) -> bool:
+        return bool(self.audio_key)

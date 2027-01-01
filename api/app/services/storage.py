@@ -101,6 +101,20 @@ def cover_upload_url(story_id: int, sha256: str) -> MediaUpload:
     return sign_upload(f"stories/{story_id}/{sha256}/cover.webp", "image/webp", "cover")
 
 
+def review_upload_url(review_id: int, payload: MediaUploadRequest) -> MediaUpload:
+    filename, content_type = (
+        ("audio.mp3", "audio/mpeg")
+        if payload.kind == "audio"
+        else ("sync.json", "application/json")
+    )
+    key = f"reviews/{review_id}/{payload.sha256}/{filename}"
+    return sign_upload(key, content_type, "write")
+
+
+def review_cover_upload_url(review_id: int, sha256: str) -> MediaUpload:
+    return sign_upload(f"reviews/{review_id}/{sha256}/cover.webp", "image/webp", "cover")
+
+
 def mood_audio_key(mood: str, sha256: str) -> str:
     return f"ambient/{mood}/{sha256}/audio.mp3"
 

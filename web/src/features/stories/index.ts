@@ -27,7 +27,19 @@ export {
   writeBookmark,
   type TodayActivity,
 } from "./utils/readingApi";
-export { formatPlaybackTime } from "./utils/syncUtils";
+export { ReaderAudioBar } from "./components/ReaderAudioBar";
+export {
+  ChapterOrnament,
+  HangingLanternDecor,
+  MarginLeavesDecor,
+  PaperCornerFlower,
+  RibbonBookmark,
+} from "./components/StationeryDecor";
+export { buildCoverUrl } from "./utils/coverUrl";
+export {
+  findActiveSegmentIndex,
+  formatPlaybackTime,
+} from "./utils/syncUtils";
 export {
   COMMENT_PAGE_SIZE,
   parseCommentPage,

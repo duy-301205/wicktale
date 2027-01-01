@@ -6,3 +6,4 @@ export { useAdminStore } from "./store/useAdminStore";
 export { AdminOverviewView } from "./components/AdminOverviewView";
 export { AdminAccountsView } from "./components/AdminAccountsView";
 export { AdminMoodAudioView } from "./components/AdminMoodAudioView";
+export { AdminReviewsView } from "./components/AdminReviewsView";

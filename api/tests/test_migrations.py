@@ -15,4 +15,5 @@ def test_initial_migration_compiles_for_postgresql() -> None:
 
     sql = output.getvalue()
     assert "CREATE TABLE chapters" in sql
+    assert "CREATE TABLE book_reviews" in sql
     assert "FOREIGN KEY(story_id, chapter_number)" in sql

@@ -77,3 +77,48 @@ class MediaUpload(BaseModel):
     url: str
     expires_in: int
     content_type: str
+
+
+class BookReviewWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    slug: Slug
+    book_title: str = Field(min_length=1, max_length=255)
+    book_author: str = Field(min_length=1, max_length=255)
+    review_title: str = Field(min_length=1, max_length=255)
+    summary: str = Field(min_length=1, max_length=5000)
+    who_is_it_for: str = Field(min_length=1, max_length=5000)
+    duration_seconds: float = Field(ge=0, allow_inf_nan=False)
+    voice: str | None = Field(default=None, max_length=120)
+    is_synthetic_voice: bool = False
+    segments: list[SyncSegment] = Field(min_length=1, max_length=10000)
+    audio_key: ObjectKey | None = None
+    sync_key: ObjectKey | None = None
+    cover_key: ObjectKey | None = None
+    affiliate_url: str | None = Field(default=None, max_length=2000)
+    affiliate_label: str | None = Field(default=None, max_length=120)
+
+    @model_validator(mode="after")
+    def validate_review_fields(self) -> Self:
+        previous_end = 0.0
+        ids: set[str] = set()
+        for segment in self.segments:
+            if segment.id in ids:
+                raise ValueError("Mã đoạn phải duy nhất trong bài review.")
+            if not (
+                previous_end
+                <= segment.startTime
+                <= segment.endTime
+                <= self.duration_seconds
+            ):
+                raise ValueError("Mốc thời gian của các đoạn không hợp lệ.")
+            ids.add(segment.id)
+            previous_end = segment.endTime
+
+        if self.affiliate_url is not None:
+            normalized = self.affiliate_url.strip()
+            if not normalized:
+                self.affiliate_url = None
+            elif not normalized.startswith(("https://", "http://")):
+                raise ValueError("Liên kết affiliate phải bắt đầu bằng http:// hoặc https://.")
+        return self
